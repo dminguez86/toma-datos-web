@@ -1,4 +1,4 @@
-const CACHE_NAME = "previjob-toma-datos-v1";
+const CACHE_NAME = "previjob-toma-datos-v2";
 const ASSETS = [
   "/",
   "/index.html",

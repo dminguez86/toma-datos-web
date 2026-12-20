@@ -67,7 +67,7 @@
       aiOffline: "IA sin conexión",
       aiChecking: "Comprobando IA…",
       pendingCount: (n) => n + " pendiente" + (n === 1 ? "" : "s") + " de redactar",
-      apiNotice: "La clave de API de IA todavía no está configurada en Render (servicio toma-datos-api: GEMINI_API_KEY, OPENAI_API_KEY o XAI_API_KEY). Puedes seguir tomando fotos, notas de voz, redactando manualmente, copiando y exportando a Word con normalidad.",
+      apiNotice: "La clave de API de IA todavía no está configurada en Render (servicio toma-datos-api: ANTHROPIC_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY o XAI_API_KEY). Puedes seguir tomando fotos, notas de voz, redactando manualmente, copiando y exportando a Word con normalidad.",
       findingLabel: "Hallazgo",
       deleteFinding: "Eliminar",
       confirmDeleteFinding: "¿Eliminar este hallazgo?",
