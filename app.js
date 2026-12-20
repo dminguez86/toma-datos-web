@@ -790,12 +790,42 @@
   }
 
   /* ---------- Word (.docx) Export ---------- */
-  function dataUrlToUint8Array(dataUrl) {
-    const base64 = dataUrl.split(",")[1] || "";
+  function syncDomToState() {
+    ["empresa", "centro", "fecha", "tecnico", "contacto", "observaciones"].forEach((field) => {
+      const el = $(field);
+      if (el) state.visit[field] = el.value;
+    });
+    const listEl = $("findingsList");
+    if (!listEl) return;
+    for (const f of state.findings) {
+      const taTexto = listEl.querySelector('[data-texto="' + f.id + '"]');
+      if (taTexto) f.texto = taTexto.value;
+      const inZona = listEl.querySelector('[data-zona="' + f.id + '"]');
+      if (inZona) f.zona = inZona.value;
+      const selRiesgo = listEl.querySelector('[data-riesgo="' + f.id + '"]');
+      if (selRiesgo) f.riesgo = selRiesgo.value;
+      const taMedida = listEl.querySelector('[data-medida="' + f.id + '"]');
+      if (taMedida) f.medida = taMedida.value;
+      const inRSug = listEl.querySelector('[data-riesgo-sug="' + f.id + '"]');
+      if (inRSug) f.riesgoSugerido = inRSug.value;
+      const inNorm = listEl.querySelector('[data-normativa="' + f.id + '"]');
+      if (inNorm) f.normativa = inNorm.value;
+    }
+  }
+
+  function dataUrlToImageInfo(dataUrl) {
+    const str = String(dataUrl || "");
+    const commaIdx = str.indexOf(",");
+    const header = commaIdx >= 0 ? str.slice(0, commaIdx).toLowerCase() : "";
+    const base64 = (commaIdx >= 0 ? str.slice(commaIdx + 1) : str).replace(/\s+/g, "");
     const bin = atob(base64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return bytes;
+    let type = "jpg";
+    if (header.includes("image/png")) type = "png";
+    else if (header.includes("image/gif")) type = "gif";
+    else if (header.includes("image/bmp")) type = "bmp";
+    return { bytes, type };
   }
 
   async function loadLogoBytes() {
@@ -810,6 +840,9 @@
   }
 
   async function exportWord() {
+    syncDomToState();
+    saveNow();
+
     const empInput = $("empresa");
     if (!String(state.visit.empresa || "").trim()) {
       empInput.classList.add("invalid");
@@ -839,15 +872,19 @@
       const corrCount = state.findings.filter((f) => f.tipo === "correctora").length;
       const prevCount = total - corrCount;
 
+      // A4 width = 11906 twips; margins = 900 left + 900 right => content width = 10106 twips
+      const COL_KEY = 3000;
+      const COL_VAL = 7106;
       const thinBorder = { style: BorderStyle.SINGLE, size: 4, color: "D1D5DB" };
       const cellBorders = { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder };
 
       const headerChildren = [];
-      if (logoBytes) {
+      if (logoBytes && logoBytes.length > 100) {
         headerChildren.push(
           new Paragraph({
             children: [
               new ImageRun({
+                type: "png",
                 data: logoBytes,
                 transformation: { width: 140, height: 42 }
               })
@@ -869,19 +906,20 @@
       }
 
       const metaTable = new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
+        width: { size: COL_KEY + COL_VAL, type: WidthType.DXA },
+        columnWidths: [COL_KEY, COL_VAL],
         rows: metaRows.map((pair) =>
           new TableRow({
             children: [
               new TableCell({
-                width: { size: 30, type: WidthType.PERCENTAGE },
+                width: { size: COL_KEY, type: WidthType.DXA },
                 shading: { type: ShadingType.CLEAR, fill: "F3F4F6" },
                 borders: cellBorders,
                 margins: { top: 80, bottom: 80, left: 120, right: 120 },
                 children: [new Paragraph({ children: [new TextRun({ text: pair[0], bold: true, size: 20, font: "Calibri", color: "1A1D23" })] })]
               }),
               new TableCell({
-                width: { size: 70, type: WidthType.PERCENTAGE },
+                width: { size: COL_VAL, type: WidthType.DXA },
                 borders: cellBorders,
                 margins: { top: 80, bottom: 80, left: 120, right: 120 },
                 children: [new Paragraph({ children: [new TextRun({ text: pair[1], size: 20, font: "Calibri", color: "1A1D23" })] })]
@@ -911,7 +949,7 @@
           new Paragraph({
             shading: { type: ShadingType.CLEAR, fill: "EAF7FB" },
             border: { left: { style: BorderStyle.SINGLE, size: 24, color: "4BA3C7" } },
-            spacing: { before: 220, after: 120 },
+            spacing: { before: 240, after: 140 },
             children: [new TextRun({ text: "  " + zone.toUpperCase(), bold: true, size: 24, color: "144D63", font: "Calibri" })]
           })
         );
@@ -925,17 +963,31 @@
           const headerBg = isCorr ? "FEF2F2" : "EEF8E6";
 
           const headerRuns = [
-            new TextRun({ text: "#" + num + " · " + typeLabel, bold: true, size: 21, color: isCorr ? "991B1B" : "1F4B09", font: "Calibri" })
+            new TextRun({ text: "  #" + num + " · " + typeLabel, bold: true, size: 22, color: isCorr ? "991B1B" : "1F4B09", font: "Calibri" })
           ];
           if (isCorr && f.prioridad) {
-            headerRuns.push(new TextRun({ text: "   |   " + t("docPrio") + " " + prioLabel(f.prioridad).toUpperCase(), bold: true, size: 19, color: "92400E", font: "Calibri" }));
+            headerRuns.push(new TextRun({ text: "   |   " + t("docPrio") + " " + prioLabel(f.prioridad).toUpperCase(), bold: true, size: 20, color: "92400E", font: "Calibri" }));
           }
 
-          const cardParagraphs = [];
+          // Render finding banner and content directly as body paragraphs (never collapses in Word Mobile / iOS QuickLook)
+          docChildren.push(
+            new Paragraph({
+              shading: { type: ShadingType.CLEAR, fill: headerBg },
+              border: {
+                left: { style: BorderStyle.SINGLE, size: 24, color: accentHex },
+                bottom: { style: BorderStyle.SINGLE, size: 8, color: accentHex }
+              },
+              spacing: { before: 160, after: 100 },
+              keepNext: true,
+              children: headerRuns
+            })
+          );
+
           const riskText = f.riesgo ? riskLabel(f.riesgo) : f.riesgoSugerido;
           if (riskText) {
-            cardParagraphs.push(
+            docChildren.push(
               new Paragraph({
+                indent: { left: 140 },
                 spacing: { before: 40, after: 80 },
                 children: [
                   new TextRun({ text: t("docRisk") + " ", bold: true, size: 20, color: "3D4450", font: "Calibri" }),
@@ -945,23 +997,29 @@
             );
           }
 
-          const mainMeasure = String(f.medida || "").trim() || String(f.texto || "").trim();
+          const draftedText = String(f.medida || "").trim();
+          const techNotes = String(f.texto || "").trim();
+          const mainMeasure = draftedText || techNotes;
           if (mainMeasure) {
-            cardParagraphs.push(
+            docChildren.push(
               new Paragraph({
+                indent: { left: 140 },
                 spacing: { before: 40, after: 40 },
+                keepNext: true,
                 children: [new TextRun({ text: t("docDrafted"), bold: true, size: 20, color: "144D63", font: "Calibri" })]
               }),
               new Paragraph({
+                indent: { left: 140 },
                 spacing: { before: 0, after: 100 },
-                children: [new TextRun({ text: mainMeasure, size: 21, color: "1A1D23", font: "Calibri" })]
+                children: [new TextRun({ text: mainMeasure, size: 22, color: "1A1D23", font: "Calibri" })]
               })
             );
           }
 
           if (String(f.normativa || "").trim()) {
-            cardParagraphs.push(
+            docChildren.push(
               new Paragraph({
+                indent: { left: 140 },
                 spacing: { before: 20, after: 80 },
                 children: [
                   new TextRun({ text: t("docNorm") + " ", bold: true, size: 19, color: "3D4450", font: "Calibri" }),
@@ -971,10 +1029,10 @@
             );
           }
 
-          const techNotes = String(f.texto || "").trim();
-          if (techNotes && String(f.medida || "").trim() && techNotes !== String(f.medida || "").trim()) {
-            cardParagraphs.push(
+          if (techNotes && draftedText && techNotes !== draftedText) {
+            docChildren.push(
               new Paragraph({
+                indent: { left: 140 },
                 spacing: { before: 20, after: 80 },
                 children: [
                   new TextRun({ text: t("docTechNotes") + " ", bold: true, size: 18, color: "6B7280", font: "Calibri" }),
@@ -985,69 +1043,52 @@
           }
 
           if (f.fotos && f.fotos.length > 0) {
-            cardParagraphs.push(
+            docChildren.push(
               new Paragraph({
-                spacing: { before: 40, after: 60 },
+                indent: { left: 140 },
+                spacing: { before: 60, after: 60 },
+                keepNext: true,
                 children: [new TextRun({ text: t("docPhotos"), bold: true, size: 19, color: "3D4450", font: "Calibri" })]
               })
             );
             for (const ph of f.fotos) {
               try {
-                const bytes = dataUrlToUint8Array(ph.dataUrl);
-                const maxW = 420;
-                const maxH = 300;
-                let w = ph.width || 400;
-                let h = ph.height || 300;
+                const info = dataUrlToImageInfo(ph.dataUrl);
+                if (!info.bytes || info.bytes.length < 50) continue;
+                const maxW = 440;
+                const maxH = 320;
+                let w = ph.width || 440;
+                let h = ph.height || 320;
                 const scale = Math.min(maxW / w, maxH / h, 1);
                 w = Math.max(80, Math.round(w * scale));
                 h = Math.max(60, Math.round(h * scale));
-                cardParagraphs.push(
+                docChildren.push(
                   new Paragraph({
                     alignment: AlignmentType.CENTER,
-                    spacing: { before: 40, after: 100 },
-                    children: [new ImageRun({ data: bytes, transformation: { width: w, height: h } })]
+                    spacing: { before: 40, after: 120 },
+                    children: [
+                      new ImageRun({
+                        type: info.type,
+                        data: info.bytes,
+                        transformation: { width: w, height: h }
+                      })
+                    ]
                   })
                 );
-              } catch (_) {}
+              } catch (imgErr) {
+                console.error("Error incrustando foto en Word:", imgErr);
+              }
             }
           }
 
-          if (!cardParagraphs.length) {
-            cardParagraphs.push(new Paragraph({ children: [new TextRun({ text: "—", size: 20, font: "Calibri" })] }));
-          }
-
-          const cardTable = new Table({
-            width: { size: 100, type: WidthType.PERCENTAGE },
-            rows: [
-              new TableRow({
-                children: [
-                  new TableCell({
-                    shading: { type: ShadingType.CLEAR, fill: headerBg },
-                    borders: {
-                      top: thinBorder,
-                      bottom: { style: BorderStyle.SINGLE, size: 8, color: accentHex },
-                      left: { style: BorderStyle.SINGLE, size: 18, color: accentHex },
-                      right: thinBorder
-                    },
-                    margins: { top: 80, bottom: 80, left: 140, right: 140 },
-                    children: [new Paragraph({ children: headerRuns })]
-                  })
-                ]
-              }),
-              new TableRow({
-                children: [
-                  new TableCell({
-                    borders: cellBorders,
-                    margins: { top: 100, bottom: 100, left: 140, right: 140 },
-                    children: cardParagraphs
-                  })
-                ]
-              })
-            ]
-          });
-
-          docChildren.push(cardTable);
-          docChildren.push(new Paragraph({ spacing: { before: 0, after: 140 }, children: [] }));
+          // Subtle bottom divider between findings
+          docChildren.push(
+            new Paragraph({
+              border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "E5E7EB" } },
+              spacing: { before: 40, after: 160 },
+              children: []
+            })
+          );
         }
       }
 
@@ -1055,7 +1096,10 @@
         sections: [
           {
             properties: {
-              page: { margin: { top: 900, right: 900, bottom: 900, left: 900 } }
+              page: {
+                size: { width: 11906, height: 16838 },
+                margin: { top: 900, right: 900, bottom: 900, left: 900 }
+              }
             },
             headers: { default: new Header({ children: headerChildren }) },
             footers: {
