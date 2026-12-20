@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0d0d0d" />
+<meta name="color-scheme" content="only light" />
+<meta name="supported-color-schemes" content="light" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Toma datos PRL" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Toma de datos PRL · PREVIJOB</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<style>
+:root{color-scheme:only light;}
+html,body{background-color:#fff;}
+:root{
+  --cyan:#4ba3c7;--green:#7ac143;--dark:#0d0d0d;
+  --g900:#1a1d23;--g700:#3d4450;--g500:#6b7280;--g300:#d1d5db;--g200:#e5e7eb;--g100:#f3f4f6;
+  --red:#b91c1c;--red-bg:#fef2f2;--green-bg:#eef8e6;--amber:#b45309;--amber-bg:#fffbeb;
+  --r:10px;--font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--font);font-size:16px;line-height:1.5;color:var(--g900);background:linear-gradient(125deg,#f8fcfd,#eaf7fb 52%,#f0f8e9) fixed;-webkit-font-smoothing:antialiased}
+header{background:linear-gradient(135deg,#0d0d0d,#1a1a1a);color:#fff;padding:.9rem 1rem;border-bottom:3px solid var(--green)}
+.wrap{max-width:860px;margin:0 auto}
+.hd-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+header img{display:block;max-height:54px;margin-bottom:.5rem;background:#fff;padding:5px 10px;border-radius:6px}
+header h1{margin:0;font-size:1.35rem;line-height:1.25}
+header p{margin:.15rem 0 0;font-size:.83rem;opacity:.85}
+.lang-sw{display:inline-flex;background:#262930;border:1px solid #3f444e;border-radius:8px;padding:3px;gap:3px;flex-shrink:0}
+.lang-sw button{min-height:36px;padding:.25rem .7rem;border:0;border-radius:6px;background:transparent;color:#d1d5db;font-size:.82rem;font-weight:700;cursor:pointer}
+.lang-sw button.active{background:var(--green);color:#0d0d0d}
+.status-strip{max-width:860px;margin:.65rem auto 0;padding:0 1rem;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;font-size:.78rem}
+.pill{display:inline-flex;align-items:center;gap:.35rem;padding:.22rem .6rem;border-radius:999px;font-weight:600;border:1px solid var(--g200);background:#fff;color:var(--g700)}
+.pill.ok{background:var(--green-bg);border-color:#b7df96;color:#2c5e0f}
+.pill.offline{background:var(--amber-bg);border-color:#fcd34d;color:var(--amber)}
+.pill.warn{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+.pill.info{background:#eef7fb;border-color:#b3dce9;color:#1e5870}
+main{max-width:860px;margin:0 auto;padding:.75rem 1rem 8.5rem}
+section{background:#fff;border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.08),0 6px 18px rgba(36,125,157,.1);margin-bottom:1rem;overflow:hidden}
+section>h2{margin:0;background:var(--dark);color:#fff;font-size:.82rem;letter-spacing:.03em;text-transform:uppercase;padding:.6rem 1rem;border-left:5px solid var(--green);font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+section>h2 small{display:block;text-transform:none;font-weight:400;opacity:.82;letter-spacing:0;font-size:.75rem;margin-top:.1rem}
+.body{padding:1rem}
+.grid{display:grid;gap:.8rem;grid-template-columns:1fr 1fr}
+.grid .full{grid-column:1/-1}
+@media(max-width:620px){.grid{grid-template-columns:1fr}}
+label.f{display:block;font-size:.8rem;font-weight:600;color:var(--g700)}
+label.f span.req{color:var(--red)}
+input[type=text],input[type=date],select,textarea{width:100%;margin-top:.22rem;padding:.58rem .7rem;min-height:44px;font:inherit;font-size:.95rem;border:1px solid var(--g300);border-radius:8px;background:#fff;color:var(--g900)}
+textarea{resize:vertical;min-height:84px;line-height:1.45}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--cyan);border-color:var(--cyan)}
+.invalid{border-color:var(--red)!important;background:#fff5f5}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--g300);background:#fff;padding:.48rem .85rem;min-height:44px;font-weight:600;color:var(--g900);display:inline-flex;align-items:center;justify-content:center;gap:.35rem;line-height:1.2}
+button:hover{background:var(--g100)}
+button.primary{background:var(--dark);color:#fff;border-color:var(--dark);border-bottom:3px solid var(--green)}
+button.primary:hover{background:#222}
+button.ai-btn{background:#eef7fb;border-color:var(--cyan);color:#144d63}
+button.ai-btn:hover{background:#dff1f8}
+button.copy-btn{background:var(--green-bg);border-color:var(--green);color:#25500d}
+button.copy-btn:hover{background:#e1f3d3}
+button.danger{color:var(--red)}
+button.sm{min-height:36px;padding:.3rem .65rem;font-size:.83rem}
+button:disabled{opacity:.55;cursor:default}
+
+/* Finding cards */
+.finding-card{background:#fff;border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.08),0 6px 18px rgba(36,125,157,.1);margin-bottom:1rem;overflow:hidden;border:1px solid var(--g200)}
+.finding-hd{background:var(--dark);color:#fff;padding:.55rem .9rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-left:5px solid var(--green)}
+.finding-card.is-correctora .finding-hd{border-left-color:#ef4444}
+.finding-title{display:flex;align-items:center;gap:.5rem;font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;flex-wrap:wrap}
+.badge{font-size:.72rem;padding:.15rem .5rem;border-radius:999px;font-weight:700;text-transform:uppercase}
+.badge.prev{background:var(--green);color:#0d0d0d}
+.badge.corr{background:#ef4444;color:#fff}
+.badge.prio{background:#fde68a;color:#78350f}
+.finding-hd button{min-height:32px;padding:.2rem .55rem;font-size:.78rem;background:#262930;color:#f3f4f6;border-color:#3f444e}
+.finding-hd button:hover{background:#3a3f4a}
+.finding-body{padding:.95rem;display:flex;flex-direction:column;gap:.85rem}
+
+/* Segmented toggle */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+.seg.three{grid-template-columns:1fr 1fr 1fr}
+.seg button{min-height:44px;border:1.5px solid var(--g300);background:#fafcfd;color:var(--g700);font-size:.9rem}
+.seg button.active-prev{background:var(--green-bg);border-color:var(--green);color:#1f4b09;box-shadow:inset 0 0 0 1px var(--green)}
+.seg button.active-corr{background:var(--red-bg);border-color:#dc2626;color:#991b1b;box-shadow:inset 0 0 0 1px #dc2626}
+.seg button.active-prio{background:var(--amber-bg);border-color:#d97706;color:#78350f;box-shadow:inset 0 0 0 1px #d97706}
+
+/* Photo capture */
+.photo-actions{display:flex;flex-wrap:wrap;gap:.45rem}
+.photo-actions button{flex:1 1 140px;font-size:.88rem}
+.photos{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.45rem}
+.photos .ph{position:relative;width:104px;height:104px;border-radius:8px;overflow:hidden;border:1px solid var(--g300);background:#f9fafb}
+.photos img{width:100%;height:100%;object-fit:cover;cursor:pointer}
+.photos .ph button{position:absolute;top:3px;right:3px;min-height:26px;min-width:26px;padding:0 .35rem;background:rgba(0,0,0,.72);color:#fff;border:0;font-size:.82rem;border-radius:6px}
+
+/* Voice controls */
+.voice-row{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.35rem}
+.voice-row button{flex:1 1 150px;font-size:.86rem}
+button.mic{background:var(--green-bg);border-color:var(--green);color:#204d0a}
+button.mic.on{background:var(--red);color:#fff;border-color:var(--red);animation:pulse 1.2s infinite}
+button.rec{background:#fff5f5;border-color:#fca5a5;color:#991b1b}
+button.rec.on{background:var(--red);color:#fff;border-color:var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.72}}
+.audio-box{display:flex;align-items:center;gap:.5rem;background:var(--g100);border:1px solid var(--g200);border-radius:8px;padding:.4rem .6rem;margin-top:.35rem;flex-wrap:wrap}
+.audio-box audio{flex:1 1 200px;height:36px}
+
+/* AI result box */
+.ai-box{background:#f7fbfd;border:1.5px solid #c5e3ee;border-radius:9px;padding:.8rem;display:flex;flex-direction:column;gap:.55rem}
+.ai-box-hd{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.ai-box-hd strong{font-size:.82rem;text-transform:uppercase;letter-spacing:.02em;color:#144d63}
+.ai-meta{display:grid;gap:.5rem;grid-template-columns:1fr 1fr}
+@media(max-width:620px){.ai-meta{grid-template-columns:1fr}}
+.ai-box textarea{background:#fff;min-height:96px}
+.hint-apply{font-size:.76rem;color:#144d63;background:none;border:0;min-height:auto;padding:.1rem .25rem;text-decoration:underline;font-weight:600}
+.hint-apply:hover{background:none;color:var(--dark)}
+
+.add-wrap{display:flex;justify-content:center;margin:.5rem 0 1rem}
+.add-wrap button{width:100%;max-width:360px;background:#fff;border:2px dashed var(--cyan);color:#144d63;min-height:48px;font-size:.95rem}
+.add-wrap button:hover{background:#eef7fb}
+
+.notice-box{background:#fff7ed;border:1px solid #fdba74;border-radius:9px;padding:.65rem .85rem;font-size:.83rem;color:#7c2d12;margin-bottom:.85rem;display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem}
+.notice-box[hidden]{display:none}
+.notice-box button{min-height:28px;padding:.1rem .45rem;font-size:.78rem;flex-shrink:0}
+
+/* Sticky bottom bar */
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid var(--green);box-shadow:0 -4px 16px rgba(0,0,0,.12);padding:.55rem .85rem calc(.55rem + env(safe-area-inset-bottom));z-index:20}
+.bar .wrap{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.bar .grp{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+.bar button{min-height:42px;padding:.4rem .72rem;font-size:.85rem}
+@media(max-width:560px){
+  .bar .wrap{flex-direction:column;align-items:stretch}
+  .bar .grp{justify-content:stretch}
+  .bar .grp button{flex:1 1 auto;font-size:.8rem;padding:.38rem .5rem}
+}
+
+#toast{position:fixed;left:50%;bottom:6.2rem;transform:translateX(-50%);background:#111;color:#fff;padding:.65rem 1.05rem;border-radius:10px;font-size:.88rem;max-width:92vw;display:none;z-index:60;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+
+/* Lightbox */
+.lightbox{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:1rem}
+.lightbox[hidden]{display:none}
+.lightbox img{max-width:96vw;max-height:88vh;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.lightbox button{position:fixed;top:1rem;right:1rem;background:#fff;color:#111;border:0;min-height:40px;padding:.35rem .8rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hd-top">
+      <div>
+        <img src="logo-previjob.png" alt="PREVIJOB Servicio de Prevención" />
+        <h1 data-i18n="appTitle">Toma de datos · Evaluación de riesgos</h1>
+        <p>www.previjob.com · 977 22 98 95</p>
+      </div>
+      <div class="lang-sw" role="group" aria-label="Idioma">
+        <button type="button" id="langEs" class="active">ES</button>
+        <button type="button" id="langCa">CA</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="status-strip">
+  <span class="pill ok" id="netPill">En línea</span>
+  <span class="pill info" id="aiPill">Comprobando IA…</span>
+  <span class="pill" id="savePill">Guardado automático</span>
+  <span class="pill warn" id="pendingPill" hidden></span>
+</div>
+
+<main>
+  <div class="notice-box" id="apiNotice" hidden>
+    <div id="apiNoticeText"></div>
+    <button type="button" id="dismissNotice" aria-label="Cerrar">✕</button>
+  </div>
+
+  <section>
+    <h2>
+      <span data-i18n="secVisit">Datos de empresa / visita</span>
+    </h2>
+    <div class="body">
+      <div class="grid">
+        <label class="f full"><span data-i18n="lblEmpresa">Empresa</span> <span class="req">*</span>
+          <input type="text" id="empresa" required autocomplete="organization" />
+        </label>
+        <label class="f"><span data-i18n="lblCentro">Centro de trabajo</span>
+          <input type="text" id="centro" />
+        </label>
+        <label class="f"><span data-i18n="lblFecha">Fecha de visita</span>
+          <input type="date" id="fecha" />
+        </label>
+        <label class="f"><span data-i18n="lblTecnico">Técnico PRL</span>
+          <input type="text" id="tecnico" />
+        </label>
+        <label class="f"><span data-i18n="lblContacto">Persona de contacto / Acompañante</span>
+          <input type="text" id="contacto" />
+        </label>
+        <label class="f full"><span data-i18n="lblObs">Observaciones generales</span>
+          <textarea id="observaciones" rows="2"></textarea>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <datalist id="zonas-list"></datalist>
+
+  <div id="findingsList"></div>
+
+  <div class="add-wrap">
+    <button type="button" id="btnAddFinding">+ <span data-i18n="btnAdd">Añadir hallazgo</span></button>
+  </div>
+</main>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="grp">
+      <button type="button" id="barAdd" title="Añadir hallazgo">+ <span data-i18n="barAdd">Hallazgo</span></button>
+      <button type="button" class="ai-btn" id="barDraftAll">✨ <span data-i18n="barDraftAll">Redactar pendientes</span></button>
+      <button type="button" class="copy-btn" id="barCopyAll">📋 <span data-i18n="barCopyAll">Copiar todo</span></button>
+    </div>
+    <div class="grp">
+      <button type="button" class="primary" id="barWord">📄 <span data-i18n="barWord">Exportar Word</span></button>
+      <button type="button" class="danger" id="barNew" data-i18n="barNew">Nueva visita</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" id="lightboxClose">✕</button>
+  <img id="lightboxImg" alt="Foto ampliada" />
+</div>
+
+<script src="/docx.umd.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

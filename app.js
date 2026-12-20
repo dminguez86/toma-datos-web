@@ -1,0 +1,1436 @@
+/* Toma de datos PRL · PREVIJOB */
+(function () {
+  "use strict";
+
+  const API_BASE = window.TOMA_DATOS_API || "https://toma-datos-api.onrender.com";
+  const DB_NAME = "previjob-toma-datos-db";
+  const DB_STORE = "state";
+  const DB_KEY = "current";
+  const TEC_KEY = "previjob-td-tecnico";
+
+  const RISKS = [
+    { code: "010", es: "Caída de personas a distinto nivel", ca: "Caiguda de persones a diferent nivell" },
+    { code: "020", es: "Caída de personas al mismo nivel", ca: "Caiguda de persones al mateix nivell" },
+    { code: "030", es: "Caída de objetos por desplome o derrumbamiento", ca: "Caiguda d'objectes per ensorrament o esfondrament" },
+    { code: "040", es: "Caída de objetos en manipulación", ca: "Caiguda d'objectes en manipulació" },
+    { code: "050", es: "Caída de objetos desprendidos", ca: "Caiguda d'objectes despresos" },
+    { code: "060", es: "Pisadas sobre objetos", ca: "Trepitjades sobre objectes" },
+    { code: "070", es: "Choques contra objetos inmóviles", ca: "Xocs contra objectes immòbils" },
+    { code: "080", es: "Choques contra objetos móviles", ca: "Xocs contra objectes mòbils" },
+    { code: "090", es: "Golpes/cortes por objetos o herramientas", ca: "Cops/talls per objectes o eines" },
+    { code: "100", es: "Proyección de fragmentos o partículas", ca: "Projecció de fragments o partícules" },
+    { code: "110", es: "Atrapamiento por o entre objetos", ca: "Atrapament per o entre objectes" },
+    { code: "120", es: "Atrapamiento por vuelco de máquinas o vehículos", ca: "Atrapament per bolcada de màquines o vehicles" },
+    { code: "130", es: "Sobreesfuerzos", ca: "Sobreesforços" },
+    { code: "140", es: "Exposición a temperaturas ambientales extremas", ca: "Exposició a temperatures ambientals extremes" },
+    { code: "150", es: "Contactos térmicos", ca: "Contactes tèrmics" },
+    { code: "160", es: "Contactos eléctricos", ca: "Contactes elèctrics" },
+    { code: "170", es: "Exposición a sustancias nocivas o tóxicas", ca: "Exposició a substàncies nocives o tòxiques" },
+    { code: "180", es: "Contactos con sustancias cáusticas y/o corrosivas", ca: "Contactes amb substàncies càustiques i/o corrosives" },
+    { code: "190", es: "Exposición a radiaciones", ca: "Exposició a radiacions" },
+    { code: "200", es: "Explosiones", ca: "Explosions" },
+    { code: "210", es: "Incendios", ca: "Incendis" },
+    { code: "220", es: "Accidentes causados por seres vivos", ca: "Accidents causats per éssers vius" },
+    { code: "230", es: "Atropellos o golpes con vehículos", ca: "Atropellaments o cops amb vehicles" },
+    { code: "240", es: "Accidentes de tráfico", ca: "Accidents de trànsit" },
+    { code: "250", es: "Exposición a contaminantes químicos", ca: "Exposició a contaminants químics" },
+    { code: "260", es: "Exposición a contaminantes biológicos", ca: "Exposició a contaminants biològics" },
+    { code: "270", es: "Ruido", ca: "Soroll" },
+    { code: "280", es: "Vibraciones", ca: "Vibracions" },
+    { code: "290", es: "Estrés térmico", ca: "Estrès tèrmic" },
+    { code: "300", es: "Iluminación inadecuada", ca: "Il·luminació inadequada" },
+    { code: "310", es: "Carga física / ergonomía / PVD", ca: "Càrrega física / ergonomia / PVD" }
+  ];
+
+  const I18N = {
+    es: {
+      appTitle: "Toma de datos · Evaluación de riesgos",
+      secVisit: "Datos de empresa / visita",
+      lblEmpresa: "Empresa",
+      lblCentro: "Centro de trabajo",
+      lblFecha: "Fecha de visita",
+      lblTecnico: "Técnico PRL",
+      lblContacto: "Persona de contacto / Acompañante",
+      lblObs: "Observaciones generales",
+      btnAdd: "Añadir hallazgo",
+      barAdd: "Hallazgo",
+      barDraftAll: "Redactar pendientes",
+      barCopyAll: "Copiar todo",
+      barWord: "Exportar Word",
+      barNew: "Nueva visita",
+      online: "En línea",
+      offline: "Sin cobertura · Guardado local",
+      saved: "Guardado local",
+      saving: "Guardando…",
+      aiReady: "IA lista",
+      aiPendingKey: "IA pendiente de clave API",
+      aiOffline: "IA sin conexión",
+      aiChecking: "Comprobando IA…",
+      pendingCount: (n) => n + " pendiente" + (n === 1 ? "" : "s") + " de redactar",
+      apiNotice: "La clave de API de IA todavía no está configurada en Render (servicio toma-datos-api: GEMINI_API_KEY, OPENAI_API_KEY o XAI_API_KEY). Puedes seguir tomando fotos, notas de voz, redactando manualmente, copiando y exportando a Word con normalidad.",
+      findingLabel: "Hallazgo",
+      deleteFinding: "Eliminar",
+      confirmDeleteFinding: "¿Eliminar este hallazgo?",
+      tipoLabel: "Tipo de medida",
+      preventiva: "Medida preventiva",
+      correctora: "Medida correctora",
+      prioridadLabel: "Prioridad (opcional)",
+      prioAlta: "Alta",
+      prioMedia: "Media",
+      prioBaja: "Baja",
+      fotoLabel: "Foto(s) del riesgo",
+      btnCamera: "Hacer foto",
+      btnGallery: "Galería",
+      voiceLabel: "Nota de voz y descripción",
+      btnDictate: "Dictar",
+      btnDictating: "Escuchando…",
+      btnRecord: "Grabar nota de voz",
+      btnRecording: "Detener grabación",
+      notesPlaceholder: "Describe lo observado o dicta con el micrófono…",
+      zonaLabel: "Zona / Puesto de trabajo (opcional)",
+      zonaPlaceholder: "Ej.: Almacén, Taller, Oficinas, Carga y descarga…",
+      riesgoLabel: "Tipo de riesgo INSST / Prevengos (opcional)",
+      riesgoNone: "— Seleccionar riesgo —",
+      btnDraftOne: "Redactar con IA",
+      btnDrafting: "Redactando…",
+      aiResultTitle: "Medida redactada (lista para copiar)",
+      medidaPlaceholder: "Pulsa «Redactar con IA» o escribe/edita aquí la medida preventiva o correctora…",
+      riesgoSugLabel: "Riesgo sugerido por IA",
+      normativaLabel: "Normativa aplicable",
+      applyRisk: "Aplicar al desplegable",
+      btnCopyOne: "Copiar medida",
+      copied: "Copiado al portapapeles",
+      nothingToCopy: "No hay texto para copiar todavía",
+      needEmpresa: "Introduce el nombre de la empresa antes de exportar a Word",
+      needInputForAi: "Añade al menos una foto, una nota de voz o una descripción",
+      offlineAiMsg: "Sin cobertura: el hallazgo está guardado en el móvil. Podrás redactarlo con IA cuando recuperes conexión.",
+      noPendingAi: "No hay hallazgos pendientes de redactar con IA",
+      batchDone: (ok, fail) => fail ? "Redactados " + ok + " hallazgos (" + fail + " con error)" : "Redactados " + ok + " hallazgos con IA",
+      confirmNew: "¿Iniciar una nueva visita? Se borrarán los hallazgos y fotos guardados actualmente.",
+      newDone: "Nueva visita iniciada",
+      wordOk: "Documento Word (.docx) descargado",
+      wordErr: "Error al generar el documento Word",
+      noSpeech: "Tu navegador no soporta dictado directo; usa «Grabar nota de voz» o escribe el texto.",
+      noMic: "No se pudo acceder al micrófono.",
+      generalZone: "General / Sin zona especificada",
+      docTitle: "TOMA DE DATOS · EVALUACIÓN DE RIESGOS",
+      docSummary: (t, c, p) => "Total hallazgos: " + t + "  ·  Medidas correctoras: " + c + "  ·  Medidas preventivas: " + p,
+      docTechNotes: "Notas de campo del técnico:",
+      docDrafted: "Medida propuesta:",
+      docNorm: "Normativa de referencia:",
+      docRisk: "Riesgo:",
+      docPrio: "Prioridad:",
+      docPhotos: "Evidencia fotográfica:"
+    },
+    ca: {
+      appTitle: "Presa de dades · Avaluació de riscos",
+      secVisit: "Dades d'empresa / visita",
+      lblEmpresa: "Empresa",
+      lblCentro: "Centre de treball",
+      lblFecha: "Data de visita",
+      lblTecnico: "Tècnic PRL",
+      lblContacto: "Persona de contacte / Acompanyant",
+      lblObs: "Observacions generals",
+      btnAdd: "Afegir troballa",
+      barAdd: "Troballa",
+      barDraftAll: "Redactar pendents",
+      barCopyAll: "Copiar tot",
+      barWord: "Exportar Word",
+      barNew: "Nova visita",
+      online: "En línia",
+      offline: "Sense cobertura · Desat local",
+      saved: "Desat local",
+      saving: "Desant…",
+      aiReady: "IA llesta",
+      aiPendingKey: "IA pendent de clau API",
+      aiOffline: "IA sense connexió",
+      aiChecking: "Comprovant IA…",
+      pendingCount: (n) => n + " pendent" + (n === 1 ? "" : "s") + " de redactar",
+      apiNotice: "La clau d'API d'IA encara no està configurada a Render (servei toma-datos-api: GEMINI_API_KEY, OPENAI_API_KEY o XAI_API_KEY). Pots continuar fent fotos, notes de veu, redactant manualment, copiant i exportant a Word amb normalitat.",
+      findingLabel: "Troballa",
+      deleteFinding: "Eliminar",
+      confirmDeleteFinding: "Vols eliminar aquesta troballa?",
+      tipoLabel: "Tipus de mesura",
+      preventiva: "Mesura preventiva",
+      correctora: "Mesura correctora",
+      prioridadLabel: "Prioritat (opcional)",
+      prioAlta: "Alta",
+      prioMedia: "Mitjana",
+      prioBaja: "Baixa",
+      fotoLabel: "Foto(s) del risc",
+      btnCamera: "Fer foto",
+      btnGallery: "Galeria",
+      voiceLabel: "Nota de veu i descripció",
+      btnDictate: "Dictar",
+      btnDictating: "Escoltant…",
+      btnRecord: "Gravar nota de veu",
+      btnRecording: "Aturar gravació",
+      notesPlaceholder: "Descriu el que has observat o dicta amb el micròfon…",
+      zonaLabel: "Zona / Lloc de treball (opcional)",
+      zonaPlaceholder: "Ex.: Magatzem, Taller, Oficines, Càrrega i descàrrega…",
+      riesgoLabel: "Tipus de risc INSST / Prevengos (opcional)",
+      riesgoNone: "— Seleccionar risc —",
+      btnDraftOne: "Redactar amb IA",
+      btnDrafting: "Redactant…",
+      aiResultTitle: "Mesura redactada (llesta per copiar)",
+      medidaPlaceholder: "Prem «Redactar amb IA» o escriu/edita aquí la mesura preventiva o correctora…",
+      riesgoSugLabel: "Risc suggerit per la IA",
+      normativaLabel: "Normativa aplicable",
+      applyRisk: "Aplicar al desplegable",
+      btnCopyOne: "Copiar mesura",
+      copied: "Copiat al porta-retalls",
+      nothingToCopy: "Encara no hi ha text per copiar",
+      needEmpresa: "Introdueix el nom de l'empresa abans d'exportar a Word",
+      needInputForAi: "Afegeix com a mínim una foto, una nota de veu o una descripció",
+      offlineAiMsg: "Sense cobertura: la troballa està desada al mòbil. Podràs redactar-la amb IA quan recuperis connexió.",
+      noPendingAi: "No hi ha troballes pendents de redactar amb IA",
+      batchDone: (ok, fail) => fail ? "Redactades " + ok + " troballes (" + fail + " amb error)" : "Redactades " + ok + " troballes amb IA",
+      confirmNew: "Vols iniciar una nova visita? S'esborraran les troballes i fotos desades actualment.",
+      newDone: "Nova visita iniciada",
+      wordOk: "Document Word (.docx) descarregat",
+      wordErr: "Error en generar el document Word",
+      noSpeech: "El teu navegador no admet dictat directe; fes servir «Gravar nota de veu» o escriu el text.",
+      noMic: "No s'ha pogut accedir al micròfon.",
+      generalZone: "General / Sense zona especificada",
+      docTitle: "PRESA DE DADES · AVALUACIÓ DE RISCOS",
+      docSummary: (t, c, p) => "Total troballes: " + t + "  ·  Mesures correctores: " + c + "  ·  Mesures preventives: " + p,
+      docTechNotes: "Notes de camp del tècnic:",
+      docDrafted: "Mesura proposada:",
+      docNorm: "Normativa de referència:",
+      docRisk: "Risc:",
+      docPrio: "Prioritat:",
+      docPhotos: "Evidència fotogràfica:"
+    }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+  const todayIso = () => {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  };
+  const fmtDate = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+  const slugify = (s) =>
+    String(s || "empresa")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48) || "empresa";
+
+  function t(key) {
+    const dict = I18N[state.lang] || I18N.es;
+    const val = dict[key] !== undefined ? dict[key] : (I18N.es[key] !== undefined ? I18N.es[key] : key);
+    if (typeof val === "function") {
+      return val.apply(null, Array.prototype.slice.call(arguments, 1));
+    }
+    return val;
+  }
+
+  let toastTimer = null;
+  function toast(msg, ms) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.style.display = "none";
+    }, ms || 3200);
+  }
+
+  function makeEmptyFinding() {
+    return {
+      id: uid(),
+      tipo: "correctora",
+      prioridad: "",
+      zona: "",
+      riesgo: "",
+      texto: "",
+      fotos: [],
+      audioBlob: null,
+      audioMime: "",
+      medida: "",
+      riesgoSugerido: "",
+      normativa: "",
+      transcripcion: ""
+    };
+  }
+
+  function makeDefaultState() {
+    let savedTec = "";
+    try { savedTec = localStorage.getItem(TEC_KEY) || ""; } catch (_) {}
+    return {
+      lang: "es",
+      visit: {
+        empresa: "",
+        centro: "",
+        fecha: todayIso(),
+        tecnico: savedTec,
+        contacto: "",
+        observaciones: ""
+      },
+      findings: [makeEmptyFinding()]
+    };
+  }
+
+  let state = makeDefaultState();
+  let apiStatus = { checked: false, configured: false, provider: null };
+  let noticeDismissed = false;
+  const audioUrlMap = new Map();
+  let activeSpeech = null;
+  let activeSpeechId = null;
+  let activeRecorder = null;
+  let activeRecorderId = null;
+  let activeRecorderStream = null;
+  let activeRecorderChunks = [];
+  const draftingIds = new Set();
+
+  /* ---------- IndexedDB ---------- */
+  function openDb() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) {
+          db.createObjectStore(DB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function loadState() {
+    try {
+      const db = await openDb();
+      const saved = await new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, "readonly");
+        const req = tx.objectStore(DB_STORE).get(DB_KEY);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      if (saved && saved.visit && Array.isArray(saved.findings)) {
+        state = saved;
+        if (!state.findings.length) state.findings = [makeEmptyFinding()];
+      }
+    } catch (e) {
+      console.warn("IndexedDB load error:", e);
+    }
+  }
+
+  let saveTimer = null;
+  function scheduleSave() {
+    $("savePill").textContent = t("saving");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 250);
+  }
+
+  async function saveNow() {
+    try {
+      if (state.visit.tecnico) {
+        try { localStorage.setItem(TEC_KEY, state.visit.tecnico); } catch (_) {}
+      }
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).put(state, DB_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      $("savePill").textContent = t("saved");
+    } catch (e) {
+      console.warn("IndexedDB save error:", e);
+    }
+  }
+
+  /* ---------- Risk helpers ---------- */
+  function riskLabel(code, lang) {
+    const r = RISKS.find((x) => x.code === code);
+    if (!r) return code || "";
+    return r.code + " - " + (r[lang || state.lang] || r.es);
+  }
+
+  function findRiskCodeFromText(text) {
+    const s = String(text || "").trim();
+    const m = s.match(/\b(0[1-9]0|[1-2][0-9]0|3[01]0)\b/);
+    if (m && RISKS.some((r) => r.code === m[1])) return m[1];
+    const low = s.toLowerCase();
+    for (const r of RISKS) {
+      if (low.includes(r.es.toLowerCase()) || low.includes(r.ca.toLowerCase())) return r.code;
+    }
+    return "";
+  }
+
+  /* ---------- Status / API health ---------- */
+  function updateStatusPills() {
+    const netEl = $("netPill");
+    if (navigator.onLine) {
+      netEl.textContent = t("online");
+      netEl.className = "pill ok";
+    } else {
+      netEl.textContent = t("offline");
+      netEl.className = "pill offline";
+    }
+
+    const aiEl = $("aiPill");
+    if (!navigator.onLine) {
+      aiEl.textContent = t("aiOffline");
+      aiEl.className = "pill offline";
+    } else if (!apiStatus.checked) {
+      aiEl.textContent = t("aiChecking");
+      aiEl.className = "pill info";
+    } else if (apiStatus.configured) {
+      aiEl.textContent = t("aiReady") + " (" + apiStatus.provider + ")";
+      aiEl.className = "pill ok";
+    } else {
+      aiEl.textContent = t("aiPendingKey");
+      aiEl.className = "pill warn";
+    }
+
+    const pending = getPendingAiFindings().length;
+    const pendEl = $("pendingPill");
+    if (pending > 0) {
+      pendEl.hidden = false;
+      pendEl.textContent = t("pendingCount", pending);
+    } else {
+      pendEl.hidden = true;
+    }
+
+    const noticeEl = $("apiNotice");
+    if (apiStatus.checked && !apiStatus.configured && !noticeDismissed) {
+      $("apiNoticeText").textContent = t("apiNotice");
+      noticeEl.hidden = false;
+    } else {
+      noticeEl.hidden = true;
+    }
+  }
+
+  async function checkApiStatus() {
+    if (!navigator.onLine) {
+      updateStatusPills();
+      return;
+    }
+    try {
+      const r = await fetch(API_BASE + "/", { method: "GET" });
+      if (r.ok) {
+        const data = await r.json();
+        apiStatus = { checked: true, configured: Boolean(data.configured), provider: data.provider || null };
+      } else {
+        apiStatus = { checked: true, configured: false, provider: null };
+      }
+    } catch (_) {
+      apiStatus = { checked: true, configured: false, provider: null };
+    }
+    updateStatusPills();
+  }
+
+  function getPendingAiFindings() {
+    return state.findings.filter(
+      (f) => !String(f.medida || "").trim() && (String(f.texto || "").trim() || f.fotos.length > 0 || f.audioBlob)
+    );
+  }
+
+  function updateZonasDatalist() {
+    const set = new Set();
+    for (const f of state.findings) {
+      const z = String(f.zona || "").trim();
+      if (z) set.add(z);
+    }
+    $("zonas-list").innerHTML = Array.from(set).map((z) => '<option value="' + esc(z) + '"></option>').join("");
+  }
+
+  /* ---------- Image compression ---------- */
+  function compressImage(file, maxSide, quality) {
+    const maxS = maxSide || 1280;
+    const q = quality || 0.8;
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Error leyendo imagen"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Imagen no válida"));
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxS || h > maxS) {
+            if (w >= h) {
+              h = Math.round((h * maxS) / w);
+              w = maxS;
+            } else {
+              w = Math.round((w * maxS) / h);
+              h = maxS;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", q);
+          resolve({ id: uid(), dataUrl, width: w, height: h });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const res = String(r.result || "");
+        const idx = res.indexOf(",");
+        resolve(idx >= 0 ? res.slice(idx + 1) : res);
+      };
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+  }
+
+  /* ---------- Audio URL cache ---------- */
+  function getAudioUrl(finding) {
+    if (!finding.audioBlob) return "";
+    const cached = audioUrlMap.get(finding.id);
+    if (cached && cached.blob === finding.audioBlob) return cached.url;
+    if (cached) URL.revokeObjectURL(cached.url);
+    const url = URL.createObjectURL(finding.audioBlob);
+    audioUrlMap.set(finding.id, { blob: finding.audioBlob, url });
+    return url;
+  }
+
+  function clearAudioUrl(id) {
+    const cached = audioUrlMap.get(id);
+    if (cached) {
+      URL.revokeObjectURL(cached.url);
+      audioUrlMap.delete(id);
+    }
+  }
+
+  /* ---------- Speech dictation ---------- */
+  function toggleDictation(findingId) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      toast(t("noSpeech"), 4200);
+      return;
+    }
+    if (activeSpeech && activeSpeechId === findingId) {
+      try { activeSpeech.stop(); } catch (_) {}
+      activeSpeech = null;
+      activeSpeechId = null;
+      renderFindings();
+      return;
+    }
+    if (activeSpeech) {
+      try { activeSpeech.stop(); } catch (_) {}
+      activeSpeech = null;
+      activeSpeechId = null;
+    }
+    const rec = new SR();
+    rec.lang = state.lang === "ca" ? "ca-ES" : "es-ES";
+    rec.continuous = true;
+    rec.interimResults = false;
+    activeSpeech = rec;
+    activeSpeechId = findingId;
+    rec.onresult = (ev) => {
+      const f = state.findings.find((x) => x.id === findingId);
+      if (!f) return;
+      let chunk = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) chunk += ev.results[i][0].transcript + " ";
+      }
+      chunk = chunk.trim();
+      if (chunk) {
+        f.texto = (f.texto ? f.texto.trim() + " " : "") + chunk;
+        const ta = document.querySelector('[data-texto="' + findingId + '"]');
+        if (ta) ta.value = f.texto;
+        scheduleSave();
+        updateStatusPills();
+      }
+    };
+    rec.onerror = () => {
+      activeSpeech = null;
+      activeSpeechId = null;
+      renderFindings();
+    };
+    rec.onend = () => {
+      if (activeSpeech === rec) {
+        activeSpeech = null;
+        activeSpeechId = null;
+        renderFindings();
+      }
+    };
+    try {
+      rec.start();
+      renderFindings();
+    } catch (_) {
+      activeSpeech = null;
+      activeSpeechId = null;
+      toast(t("noMic"));
+    }
+  }
+
+  /* ---------- MediaRecorder voice note ---------- */
+  async function toggleRecording(findingId) {
+    if (activeRecorder && activeRecorderId === findingId) {
+      try { activeRecorder.stop(); } catch (_) {}
+      return;
+    }
+    if (activeRecorder) {
+      try { activeRecorder.stop(); } catch (_) {}
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      toast(t("noMic"));
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      activeRecorder = recorder;
+      activeRecorderId = findingId;
+      activeRecorderStream = stream;
+      activeRecorderChunks = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) activeRecorderChunks.push(ev.data);
+      };
+      recorder.onstop = () => {
+        const cleanMime = (recorder.mimeType || mimeType || "audio/webm").split(";")[0];
+        const blob = new Blob(activeRecorderChunks, { type: cleanMime });
+        const f = state.findings.find((x) => x.id === findingId);
+        if (f && blob.size > 0) {
+          clearAudioUrl(findingId);
+          f.audioBlob = blob;
+          f.audioMime = cleanMime;
+          scheduleSave();
+        }
+        if (activeRecorderStream) {
+          activeRecorderStream.getTracks().forEach((tr) => tr.stop());
+        }
+        activeRecorder = null;
+        activeRecorderId = null;
+        activeRecorderStream = null;
+        activeRecorderChunks = [];
+        renderFindings();
+        updateStatusPills();
+      };
+      recorder.start();
+      renderFindings();
+    } catch (_) {
+      toast(t("noMic"));
+    }
+  }
+
+  /* ---------- AI Drafting ---------- */
+  async function draftFindingWithAi(findingId, silent) {
+    const f = state.findings.find((x) => x.id === findingId);
+    if (!f) return false;
+    if (!String(f.texto || "").trim() && f.fotos.length === 0 && !f.audioBlob) {
+      if (!silent) toast(t("needInputForAi"));
+      return false;
+    }
+    if (!navigator.onLine) {
+      if (!silent) toast(t("offlineAiMsg"), 4500);
+      return false;
+    }
+
+    draftingIds.add(findingId);
+    renderFindings();
+
+    try {
+      let audioPayload = null;
+      if (f.audioBlob) {
+        const b64 = await blobToBase64(f.audioBlob);
+        audioPayload = { data: b64, mimeType: f.audioMime || f.audioBlob.type || "audio/webm" };
+      }
+      const payload = {
+        tipo: f.tipo,
+        idioma: state.lang,
+        texto: f.texto || "",
+        zona: f.zona || "",
+        riesgo: f.riesgo ? riskLabel(f.riesgo) : "",
+        prioridad: f.tipo === "correctora" ? f.prioridad : "",
+        empresa: state.visit.empresa || "",
+        fotos: f.fotos.slice(0, 4).map((p) => p.dataUrl),
+        audio: audioPayload
+      };
+
+      const r = await fetch(API_BASE + "/api/redactar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        if (r.status === 503 && data.configured === false) {
+          apiStatus = { checked: true, configured: false, provider: null };
+          noticeDismissed = false;
+          updateStatusPills();
+        }
+        throw new Error(data.error || ("HTTP " + r.status));
+      }
+
+      if (data.medida) f.medida = data.medida;
+      if (data.riesgo_sugerido) f.riesgoSugerido = data.riesgo_sugerido;
+      if (data.normativa) f.normativa = data.normativa;
+      if (data.transcripcion) {
+        f.transcripcion = data.transcripcion;
+        if (!String(f.texto || "").trim()) {
+          f.texto = data.transcripcion;
+        }
+      }
+      if (!f.riesgo && f.riesgoSugerido) {
+        const matched = findRiskCodeFromText(f.riesgoSugerido);
+        if (matched) f.riesgo = matched;
+      }
+
+      apiStatus = { checked: true, configured: true, provider: data.provider || apiStatus.provider };
+      scheduleSave();
+      updateStatusPills();
+      return true;
+    } catch (e) {
+      if (!silent) toast(e.message || "Error IA", 4500);
+      return false;
+    } finally {
+      draftingIds.delete(findingId);
+      renderFindings();
+    }
+  }
+
+  async function draftAllPending() {
+    if (!navigator.onLine) {
+      toast(t("offlineAiMsg"), 4500);
+      return;
+    }
+    const list = getPendingAiFindings();
+    if (!list.length) {
+      toast(t("noPendingAi"));
+      return;
+    }
+    let ok = 0;
+    let fail = 0;
+    for (const f of list) {
+      const success = await draftFindingWithAi(f.id, true);
+      if (success) ok++;
+      else fail++;
+      if (!apiStatus.configured && apiStatus.checked) break;
+    }
+    toast(t("batchDone", ok, fail), 4000);
+  }
+
+  /* ---------- Copy helpers ---------- */
+  async function copyText(text) {
+    const clean = String(text || "").trim();
+    if (!clean) {
+      toast(t("nothingToCopy"));
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(clean);
+      toast(t("copied"));
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = clean;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      toast(t("copied"));
+    }
+  }
+
+  function groupFindingsByZone() {
+    const groups = new Map();
+    state.findings.forEach((f, idx) => {
+      const key = String(f.zona || "").trim() || t("generalZone");
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ finding: f, num: idx + 1 });
+    });
+    return groups;
+  }
+
+  function prioLabel(p) {
+    if (p === "alta") return t("prioAlta");
+    if (p === "media") return t("prioMedia");
+    if (p === "baja") return t("prioBaja");
+    return "";
+  }
+
+  function formatAllForCopy() {
+    const lines = [];
+    if (state.visit.empresa) {
+      lines.push(state.visit.empresa + (state.visit.centro ? " · " + state.visit.centro : "") + (state.visit.fecha ? " (" + fmtDate(state.visit.fecha) + ")" : ""));
+      lines.push("");
+    }
+    const groups = groupFindingsByZone();
+    for (const [zone, items] of groups.entries()) {
+      lines.push("=== " + zone.toUpperCase() + " ===");
+      for (const item of items) {
+        const f = item.finding;
+        const num = item.num;
+        const typeStr = f.tipo === "correctora" ? t("correctora") : t("preventiva");
+        const prioStr = f.tipo === "correctora" && f.prioridad ? " · " + t("docPrio") + " " + prioLabel(f.prioridad) : "";
+        const riskStr = f.riesgo ? " · " + riskLabel(f.riesgo) : (f.riesgoSugerido ? " · " + f.riesgoSugerido : "");
+        lines.push(num + ". [" + typeStr + prioStr + "]" + riskStr);
+        const body = String(f.medida || "").trim() || String(f.texto || "").trim();
+        if (body) lines.push(body);
+        if (f.normativa) lines.push(t("docNorm") + " " + f.normativa);
+        lines.push("");
+      }
+    }
+    return lines.join("\n").trim();
+  }
+
+  /* ---------- Word (.docx) Export ---------- */
+  function dataUrlToUint8Array(dataUrl) {
+    const base64 = dataUrl.split(",")[1] || "";
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  async function loadLogoBytes() {
+    try {
+      const r = await fetch("/logo-previjob.png");
+      if (!r.ok) return null;
+      const buf = await r.arrayBuffer();
+      return new Uint8Array(buf);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function exportWord() {
+    const empInput = $("empresa");
+    if (!String(state.visit.empresa || "").trim()) {
+      empInput.classList.add("invalid");
+      empInput.focus();
+      toast(t("needEmpresa"));
+      return;
+    }
+    empInput.classList.remove("invalid");
+
+    if (!window.docx) {
+      toast(t("wordErr"));
+      return;
+    }
+
+    const btn = $("barWord");
+    btn.disabled = true;
+
+    try {
+      const {
+        Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+        WidthType, AlignmentType, BorderStyle, ShadingType, ImageRun,
+        Header, Footer, PageNumber
+      } = window.docx;
+
+      const logoBytes = await loadLogoBytes();
+      const total = state.findings.length;
+      const corrCount = state.findings.filter((f) => f.tipo === "correctora").length;
+      const prevCount = total - corrCount;
+
+      const thinBorder = { style: BorderStyle.SINGLE, size: 4, color: "D1D5DB" };
+      const cellBorders = { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder };
+
+      const headerChildren = [];
+      if (logoBytes) {
+        headerChildren.push(
+          new Paragraph({
+            children: [
+              new ImageRun({
+                data: logoBytes,
+                transformation: { width: 140, height: 42 }
+              })
+            ],
+            spacing: { after: 80 }
+          })
+        );
+      }
+
+      const metaRows = [
+        [t("lblEmpresa"), state.visit.empresa || "—"],
+        [t("lblCentro"), state.visit.centro || "—"],
+        [t("lblFecha"), fmtDate(state.visit.fecha) || "—"],
+        [t("lblTecnico"), state.visit.tecnico || "—"],
+        [t("lblContacto"), state.visit.contacto || "—"]
+      ];
+      if (String(state.visit.observaciones || "").trim()) {
+        metaRows.push([t("lblObs"), state.visit.observaciones.trim()]);
+      }
+
+      const metaTable = new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: metaRows.map((pair) =>
+          new TableRow({
+            children: [
+              new TableCell({
+                width: { size: 30, type: WidthType.PERCENTAGE },
+                shading: { type: ShadingType.CLEAR, fill: "F3F4F6" },
+                borders: cellBorders,
+                margins: { top: 80, bottom: 80, left: 120, right: 120 },
+                children: [new Paragraph({ children: [new TextRun({ text: pair[0], bold: true, size: 20, font: "Calibri", color: "1A1D23" })] })]
+              }),
+              new TableCell({
+                width: { size: 70, type: WidthType.PERCENTAGE },
+                borders: cellBorders,
+                margins: { top: 80, bottom: 80, left: 120, right: 120 },
+                children: [new Paragraph({ children: [new TextRun({ text: pair[1], size: 20, font: "Calibri", color: "1A1D23" })] })]
+              })
+            ]
+          })
+        )
+      });
+
+      const docChildren = [
+        new Paragraph({
+          shading: { type: ShadingType.CLEAR, fill: "0D0D0D" },
+          border: { bottom: { style: BorderStyle.SINGLE, size: 18, color: "7AC143" } },
+          spacing: { before: 0, after: 180 },
+          children: [new TextRun({ text: "  " + t("docTitle"), bold: true, color: "FFFFFF", size: 28, font: "Calibri" })]
+        }),
+        metaTable,
+        new Paragraph({
+          spacing: { before: 160, after: 180 },
+          children: [new TextRun({ text: t("docSummary", total, corrCount, prevCount), bold: true, size: 20, color: "3D4450", font: "Calibri" })]
+        })
+      ];
+
+      const groups = groupFindingsByZone();
+      for (const [zone, items] of groups.entries()) {
+        docChildren.push(
+          new Paragraph({
+            shading: { type: ShadingType.CLEAR, fill: "EAF7FB" },
+            border: { left: { style: BorderStyle.SINGLE, size: 24, color: "4BA3C7" } },
+            spacing: { before: 220, after: 120 },
+            children: [new TextRun({ text: "  " + zone.toUpperCase(), bold: true, size: 24, color: "144D63", font: "Calibri" })]
+          })
+        );
+
+        for (const item of items) {
+          const f = item.finding;
+          const num = item.num;
+          const isCorr = f.tipo === "correctora";
+          const typeLabel = isCorr ? t("correctora").toUpperCase() : t("preventiva").toUpperCase();
+          const accentHex = isCorr ? "DC2626" : "7AC143";
+          const headerBg = isCorr ? "FEF2F2" : "EEF8E6";
+
+          const headerRuns = [
+            new TextRun({ text: "#" + num + " · " + typeLabel, bold: true, size: 21, color: isCorr ? "991B1B" : "1F4B09", font: "Calibri" })
+          ];
+          if (isCorr && f.prioridad) {
+            headerRuns.push(new TextRun({ text: "   |   " + t("docPrio") + " " + prioLabel(f.prioridad).toUpperCase(), bold: true, size: 19, color: "92400E", font: "Calibri" }));
+          }
+
+          const cardParagraphs = [];
+          const riskText = f.riesgo ? riskLabel(f.riesgo) : f.riesgoSugerido;
+          if (riskText) {
+            cardParagraphs.push(
+              new Paragraph({
+                spacing: { before: 40, after: 80 },
+                children: [
+                  new TextRun({ text: t("docRisk") + " ", bold: true, size: 20, color: "3D4450", font: "Calibri" }),
+                  new TextRun({ text: riskText, size: 20, color: "1A1D23", font: "Calibri" })
+                ]
+              })
+            );
+          }
+
+          const mainMeasure = String(f.medida || "").trim() || String(f.texto || "").trim();
+          if (mainMeasure) {
+            cardParagraphs.push(
+              new Paragraph({
+                spacing: { before: 40, after: 40 },
+                children: [new TextRun({ text: t("docDrafted"), bold: true, size: 20, color: "144D63", font: "Calibri" })]
+              }),
+              new Paragraph({
+                spacing: { before: 0, after: 100 },
+                children: [new TextRun({ text: mainMeasure, size: 21, color: "1A1D23", font: "Calibri" })]
+              })
+            );
+          }
+
+          if (String(f.normativa || "").trim()) {
+            cardParagraphs.push(
+              new Paragraph({
+                spacing: { before: 20, after: 80 },
+                children: [
+                  new TextRun({ text: t("docNorm") + " ", bold: true, size: 19, color: "3D4450", font: "Calibri" }),
+                  new TextRun({ text: f.normativa.trim(), italics: true, size: 19, color: "3D4450", font: "Calibri" })
+                ]
+              })
+            );
+          }
+
+          const techNotes = String(f.texto || "").trim();
+          if (techNotes && String(f.medida || "").trim() && techNotes !== String(f.medida || "").trim()) {
+            cardParagraphs.push(
+              new Paragraph({
+                spacing: { before: 20, after: 80 },
+                children: [
+                  new TextRun({ text: t("docTechNotes") + " ", bold: true, size: 18, color: "6B7280", font: "Calibri" }),
+                  new TextRun({ text: techNotes, size: 18, color: "6B7280", font: "Calibri" })
+                ]
+              })
+            );
+          }
+
+          if (f.fotos && f.fotos.length > 0) {
+            cardParagraphs.push(
+              new Paragraph({
+                spacing: { before: 40, after: 60 },
+                children: [new TextRun({ text: t("docPhotos"), bold: true, size: 19, color: "3D4450", font: "Calibri" })]
+              })
+            );
+            for (const ph of f.fotos) {
+              try {
+                const bytes = dataUrlToUint8Array(ph.dataUrl);
+                const maxW = 420;
+                const maxH = 300;
+                let w = ph.width || 400;
+                let h = ph.height || 300;
+                const scale = Math.min(maxW / w, maxH / h, 1);
+                w = Math.max(80, Math.round(w * scale));
+                h = Math.max(60, Math.round(h * scale));
+                cardParagraphs.push(
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 40, after: 100 },
+                    children: [new ImageRun({ data: bytes, transformation: { width: w, height: h } })]
+                  })
+                );
+              } catch (_) {}
+            }
+          }
+
+          if (!cardParagraphs.length) {
+            cardParagraphs.push(new Paragraph({ children: [new TextRun({ text: "—", size: 20, font: "Calibri" })] }));
+          }
+
+          const cardTable = new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+              new TableRow({
+                children: [
+                  new TableCell({
+                    shading: { type: ShadingType.CLEAR, fill: headerBg },
+                    borders: {
+                      top: thinBorder,
+                      bottom: { style: BorderStyle.SINGLE, size: 8, color: accentHex },
+                      left: { style: BorderStyle.SINGLE, size: 18, color: accentHex },
+                      right: thinBorder
+                    },
+                    margins: { top: 80, bottom: 80, left: 140, right: 140 },
+                    children: [new Paragraph({ children: headerRuns })]
+                  })
+                ]
+              }),
+              new TableRow({
+                children: [
+                  new TableCell({
+                    borders: cellBorders,
+                    margins: { top: 100, bottom: 100, left: 140, right: 140 },
+                    children: cardParagraphs
+                  })
+                ]
+              })
+            ]
+          });
+
+          docChildren.push(cardTable);
+          docChildren.push(new Paragraph({ spacing: { before: 0, after: 140 }, children: [] }));
+        }
+      }
+
+      const doc = new Document({
+        sections: [
+          {
+            properties: {
+              page: { margin: { top: 900, right: 900, bottom: 900, left: 900 } }
+            },
+            headers: { default: new Header({ children: headerChildren }) },
+            footers: {
+              default: new Footer({
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    children: [
+                      new TextRun({ text: "PREVIJOB, S.L. · www.previjob.com · 977 22 98 95  ·  ", size: 17, color: "6B7280", font: "Calibri" }),
+                      new TextRun({ children: [PageNumber.CURRENT], size: 17, color: "6B7280", font: "Calibri" })
+                    ]
+                  })
+                ]
+              })
+            },
+            children: docChildren
+          }
+        ]
+      });
+
+      const blob = await Packer.toBlob(doc);
+      const datePrefix = state.visit.fecha
+        ? state.visit.fecha.slice(2, 4) + state.visit.fecha.slice(5, 7) + state.visit.fecha.slice(8, 10)
+        : "sin-fecha";
+      const filename = datePrefix + "_toma-datos-" + slugify(state.visit.empresa) + ".docx";
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast(t("wordOk"));
+    } catch (e) {
+      console.error("Word export error:", e);
+      toast(t("wordErr") + (e && e.message ? ": " + e.message : ""), 4500);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------- Render UI ---------- */
+  function applyStaticI18n() {
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    $("langEs").classList.toggle("active", state.lang === "es");
+    $("langCa").classList.toggle("active", state.lang === "ca");
+    $("savePill").textContent = t("saved");
+    updateStatusPills();
+  }
+
+  function syncVisitInputs() {
+    $("empresa").value = state.visit.empresa || "";
+    $("centro").value = state.visit.centro || "";
+    $("fecha").value = state.visit.fecha || "";
+    $("tecnico").value = state.visit.tecnico || "";
+    $("contacto").value = state.visit.contacto || "";
+    $("observaciones").value = state.visit.observaciones || "";
+  }
+
+  function renderFindings() {
+    const container = $("findingsList");
+    const riskOptionsHtml = (selected) => {
+      let out = '<option value="">' + esc(t("riesgoNone")) + "</option>";
+      for (const r of RISKS) {
+        const lbl = r.code + " - " + (r[state.lang] || r.es);
+        out += '<option value="' + r.code + '"' + (selected === r.code ? " selected" : "") + ">" + esc(lbl) + "</option>";
+      }
+      return out;
+    };
+
+    container.innerHTML = state.findings
+      .map((f, idx) => {
+        const isCorr = f.tipo === "correctora";
+        const isDictating = activeSpeechId === f.id;
+        const isRecording = activeRecorderId === f.id;
+        const isDrafting = draftingIds.has(f.id);
+        const audioUrl = getAudioUrl(f);
+
+        const photosHtml = f.fotos.length
+          ? '<div class="photos">' + f.fotos.map((ph) =>
+              '<div class="ph"><img src="' + ph.dataUrl + '" data-preview="' + ph.dataUrl + '" alt="Foto riesgo" />' +
+              '<button type="button" data-del-photo="' + f.id + "|" + ph.id + '" aria-label="Eliminar foto">×</button></div>'
+            ).join("") + "</div>"
+          : "";
+
+        const audioHtml = audioUrl
+          ? '<div class="audio-box"><audio controls src="' + audioUrl + '"></audio><button type="button" class="sm danger" data-del-audio="' + f.id + '">🗑️</button></div>'
+          : "";
+
+        const prioHtml = isCorr
+          ? '<div><label class="f">' + esc(t("prioridadLabel")) + '</label><div class="seg three" style="margin-top:.25rem">' +
+            '<button type="button" class="' + (f.prioridad === "alta" ? "active-prio" : "") + '" data-prio="' + f.id + '|alta">' + esc(t("prioAlta")) + "</button>" +
+            '<button type="button" class="' + (f.prioridad === "media" ? "active-prio" : "") + '" data-prio="' + f.id + '|media">' + esc(t("prioMedia")) + "</button>" +
+            '<button type="button" class="' + (f.prioridad === "baja" ? "active-prio" : "") + '" data-prio="' + f.id + '|baja">' + esc(t("prioBaja")) + "</button>" +
+            "</div></div>"
+          : "";
+
+        const applyCode = !f.riesgo && f.riesgoSugerido ? findRiskCodeFromText(f.riesgoSugerido) : "";
+        const metaHtml = (f.riesgoSugerido || f.normativa)
+          ? '<div class="ai-meta"><label class="f">' + esc(t("riesgoSugLabel")) +
+            (applyCode ? ' <button type="button" class="hint-apply" data-apply-risk="' + f.id + "|" + applyCode + '">(' + esc(t("applyRisk")) + ")</button>" : "") +
+            '<input type="text" data-riesgo-sug="' + f.id + '" value="' + esc(f.riesgoSugerido) + '" /></label>' +
+            '<label class="f">' + esc(t("normativaLabel")) + '<input type="text" data-normativa="' + f.id + '" value="' + esc(f.normativa) + '" /></label></div>'
+          : "";
+
+        return '<article class="finding-card ' + (isCorr ? "is-correctora" : "") + '" data-card="' + f.id + '">' +
+          '<div class="finding-hd"><div class="finding-title"><span>' + esc(t("findingLabel")) + " #" + (idx + 1) + "</span>" +
+          '<span class="badge ' + (isCorr ? "corr" : "prev") + '">' + esc(isCorr ? t("correctora") : t("preventiva")) + "</span>" +
+          (isCorr && f.prioridad ? '<span class="badge prio">' + esc(prioLabel(f.prioridad)) + "</span>" : "") +
+          "</div>" +
+          (state.findings.length > 1 ? '<button type="button" data-del-finding="' + f.id + '">✕ ' + esc(t("deleteFinding")) + "</button>" : "") +
+          "</div>" +
+          '<div class="finding-body">' +
+          '<div><label class="f">' + esc(t("fotoLabel")) + '</label><div class="photo-actions" style="margin-top:.25rem">' +
+          '<button type="button" data-cam="' + f.id + '">📷 ' + esc(t("btnCamera")) + "</button>" +
+          '<button type="button" data-gal="' + f.id + '">🖼️ ' + esc(t("btnGallery")) + "</button>" +
+          '<input type="file" accept="image/*" capture="environment" data-cam-input="' + f.id + '" hidden />' +
+          '<input type="file" accept="image/*" multiple data-gal-input="' + f.id + '" hidden />' +
+          "</div>" + photosHtml + "</div>" +
+          '<div><label class="f">' + esc(t("tipoLabel")) + '</label><div class="seg" style="margin-top:.25rem">' +
+          '<button type="button" class="' + (!isCorr ? "active-prev" : "") + '" data-tipo="' + f.id + '|preventiva">✓ ' + esc(t("preventiva")) + "</button>" +
+          '<button type="button" class="' + (isCorr ? "active-corr" : "") + '" data-tipo="' + f.id + '|correctora">⚠ ' + esc(t("correctora")) + "</button>" +
+          "</div></div>" +
+          prioHtml +
+          '<div><label class="f">' + esc(t("voiceLabel")) + '</label><div class="voice-row" style="margin-top:.25rem">' +
+          '<button type="button" class="mic ' + (isDictating ? "on" : "") + '" data-dictate="' + f.id + '">🎤 ' + esc(isDictating ? t("btnDictating") : t("btnDictate")) + "</button>" +
+          '<button type="button" class="rec ' + (isRecording ? "on" : "") + '" data-record="' + f.id + '">' + (isRecording ? "⏹ " : "🔴 ") + esc(isRecording ? t("btnRecording") : t("btnRecord")) + "</button>" +
+          "</div>" + audioHtml +
+          '<textarea data-texto="' + f.id + '" placeholder="' + esc(t("notesPlaceholder")) + '">' + esc(f.texto) + "</textarea></div>" +
+          '<div class="grid"><label class="f">' + esc(t("zonaLabel")) + '<input type="text" list="zonas-list" data-zona="' + f.id + '" value="' + esc(f.zona) + '" placeholder="' + esc(t("zonaPlaceholder")) + '" /></label>' +
+          '<label class="f">' + esc(t("riesgoLabel")) + '<select data-riesgo="' + f.id + '">' + riskOptionsHtml(f.riesgo) + "</select></label></div>" +
+          '<div class="ai-box"><div class="ai-box-hd"><strong>' + esc(t("aiResultTitle")) + '</strong><div style="display:flex;gap:.4rem;flex-wrap:wrap">' +
+          '<button type="button" class="sm ai-btn" data-draft="' + f.id + '"' + (isDrafting ? " disabled" : "") + ">✨ " + esc(isDrafting ? t("btnDrafting") : t("btnDraftOne")) + "</button>" +
+          '<button type="button" class="sm copy-btn" data-copy="' + f.id + '">📋 ' + esc(t("btnCopyOne")) + "</button>" +
+          "</div></div>" +
+          '<textarea data-medida="' + f.id + '" placeholder="' + esc(t("medidaPlaceholder")) + '">' + esc(f.medida) + "</textarea>" +
+          metaHtml + "</div></div></article>";
+      })
+      .join("");
+
+    updateZonasDatalist();
+    updateStatusPills();
+  }
+
+  /* ---------- Event Delegation ---------- */
+  function bindEvents() {
+    $("langEs").onclick = () => {
+      state.lang = "es";
+      applyStaticI18n();
+      renderFindings();
+      scheduleSave();
+    };
+    $("langCa").onclick = () => {
+      state.lang = "ca";
+      applyStaticI18n();
+      renderFindings();
+      scheduleSave();
+    };
+    $("dismissNotice").onclick = () => {
+      noticeDismissed = true;
+      updateStatusPills();
+    };
+
+    ["empresa", "centro", "fecha", "tecnico", "contacto", "observaciones"].forEach((field) => {
+      $(field).addEventListener("input", (e) => {
+        state.visit[field] = e.target.value;
+        if (field === "empresa") e.target.classList.remove("invalid");
+        scheduleSave();
+      });
+    });
+
+    const addNewFinding = () => {
+      const lastZone = state.findings.length ? state.findings[state.findings.length - 1].zona : "";
+      const nf = makeEmptyFinding();
+      nf.zona = lastZone || "";
+      state.findings.push(nf);
+      renderFindings();
+      scheduleSave();
+      const el = document.querySelector('[data-card="' + nf.id + '"]');
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    $("btnAddFinding").onclick = addNewFinding;
+    $("barAdd").onclick = addNewFinding;
+    $("barDraftAll").onclick = draftAllPending;
+    $("barCopyAll").onclick = () => copyText(formatAllForCopy());
+    $("barWord").onclick = exportWord;
+    $("barNew").onclick = async () => {
+      if (!confirm(t("confirmNew"))) return;
+      for (const id of audioUrlMap.keys()) clearAudioUrl(id);
+      const lang = state.lang;
+      state = makeDefaultState();
+      state.lang = lang;
+      syncVisitInputs();
+      renderFindings();
+      await saveNow();
+      toast(t("newDone"));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    const listEl = $("findingsList");
+
+    listEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("button, img");
+      if (!btn) return;
+
+      if (btn.dataset.preview) {
+        $("lightboxImg").src = btn.dataset.preview;
+        $("lightbox").hidden = false;
+        return;
+      }
+      if (btn.dataset.cam) {
+        const inp = listEl.querySelector('[data-cam-input="' + btn.dataset.cam + '"]');
+        if (inp) inp.click();
+        return;
+      }
+      if (btn.dataset.gal) {
+        const inp = listEl.querySelector('[data-gal-input="' + btn.dataset.gal + '"]');
+        if (inp) inp.click();
+        return;
+      }
+      if (btn.dataset.delPhoto) {
+        const parts = btn.dataset.delPhoto.split("|");
+        const f = state.findings.find((x) => x.id === parts[0]);
+        if (f) {
+          f.fotos = f.fotos.filter((p) => p.id !== parts[1]);
+          renderFindings();
+          scheduleSave();
+        }
+        return;
+      }
+      if (btn.dataset.delAudio) {
+        const f = state.findings.find((x) => x.id === btn.dataset.delAudio);
+        if (f) {
+          clearAudioUrl(f.id);
+          f.audioBlob = null;
+          f.audioMime = "";
+          renderFindings();
+          scheduleSave();
+        }
+        return;
+      }
+      if (btn.dataset.delFinding) {
+        if (!confirm(t("confirmDeleteFinding"))) return;
+        clearAudioUrl(btn.dataset.delFinding);
+        state.findings = state.findings.filter((x) => x.id !== btn.dataset.delFinding);
+        if (!state.findings.length) state.findings.push(makeEmptyFinding());
+        renderFindings();
+        scheduleSave();
+        return;
+      }
+      if (btn.dataset.tipo) {
+        const parts = btn.dataset.tipo.split("|");
+        const f = state.findings.find((x) => x.id === parts[0]);
+        if (f) {
+          f.tipo = parts[1];
+          if (parts[1] === "preventiva") f.prioridad = "";
+          renderFindings();
+          scheduleSave();
+        }
+        return;
+      }
+      if (btn.dataset.prio) {
+        const parts = btn.dataset.prio.split("|");
+        const f = state.findings.find((x) => x.id === parts[0]);
+        if (f) {
+          f.prioridad = f.prioridad === parts[1] ? "" : parts[1];
+          renderFindings();
+          scheduleSave();
+        }
+        return;
+      }
+      if (btn.dataset.dictate) {
+        toggleDictation(btn.dataset.dictate);
+        return;
+      }
+      if (btn.dataset.record) {
+        toggleRecording(btn.dataset.record);
+        return;
+      }
+      if (btn.dataset.draft) {
+        draftFindingWithAi(btn.dataset.draft, false);
+        return;
+      }
+      if (btn.dataset.copy) {
+        const f = state.findings.find((x) => x.id === btn.dataset.copy);
+        if (f) copyText(String(f.medida || "").trim() || String(f.texto || "").trim());
+        return;
+      }
+      if (btn.dataset.applyRisk) {
+        const parts = btn.dataset.applyRisk.split("|");
+        const f = state.findings.find((x) => x.id === parts[0]);
+        if (f) {
+          f.riesgo = parts[1];
+          renderFindings();
+          scheduleSave();
+        }
+      }
+    });
+
+    listEl.addEventListener("input", (e) => {
+      const el = e.target;
+      if (el.dataset.texto) {
+        const f = state.findings.find((x) => x.id === el.dataset.texto);
+        if (f) { f.texto = el.value; scheduleSave(); updateStatusPills(); }
+      } else if (el.dataset.zona) {
+        const f = state.findings.find((x) => x.id === el.dataset.zona);
+        if (f) { f.zona = el.value; updateZonasDatalist(); scheduleSave(); }
+      } else if (el.dataset.medida) {
+        const f = state.findings.find((x) => x.id === el.dataset.medida);
+        if (f) { f.medida = el.value; scheduleSave(); updateStatusPills(); }
+      } else if (el.dataset.riesgoSug) {
+        const f = state.findings.find((x) => x.id === el.dataset.riesgoSug);
+        if (f) { f.riesgoSugerido = el.value; scheduleSave(); }
+      } else if (el.dataset.normativa) {
+        const f = state.findings.find((x) => x.id === el.dataset.normativa);
+        if (f) { f.normativa = el.value; scheduleSave(); }
+      }
+    });
+
+    listEl.addEventListener("change", async (e) => {
+      const el = e.target;
+      if (el.dataset.riesgo) {
+        const f = state.findings.find((x) => x.id === el.dataset.riesgo);
+        if (f) { f.riesgo = el.value; scheduleSave(); }
+        return;
+      }
+      const fid = el.dataset.camInput || el.dataset.galInput;
+      if (fid && el.files && el.files.length) {
+        const f = state.findings.find((x) => x.id === fid);
+        if (f) {
+          for (const file of Array.from(el.files)) {
+            if (f.fotos.length >= 6) break;
+            try {
+              const compressed = await compressImage(file);
+              f.fotos.push(compressed);
+            } catch (err) {
+              console.warn("Image compress error:", err);
+            }
+          }
+          el.value = "";
+          renderFindings();
+          scheduleSave();
+        }
+      }
+    });
+
+    $("lightboxClose").onclick = () => { $("lightbox").hidden = true; };
+    $("lightbox").onclick = (e) => { if (e.target === $("lightbox")) $("lightbox").hidden = true; };
+
+    window.addEventListener("online", () => {
+      updateStatusPills();
+      checkApiStatus();
+    });
+    window.addEventListener("offline", updateStatusPills);
+  }
+
+  /* ---------- Init ---------- */
+  async function init() {
+    await loadState();
+    syncVisitInputs();
+    applyStaticI18n();
+    renderFindings();
+    bindEvents();
+    checkApiStatus();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }
+
+  init();
+})();
