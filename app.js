@@ -7,6 +7,8 @@
   const DB_STORE = "state";
   const DB_KEY = "current";
   const TEC_KEY = "previjob-td-tecnico";
+  const EMAIL_KEY = "previjob-td-email";
+  const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
   const RISKS = [
     { code: "010", es: "Caída de personas a distinto nivel", ca: "Caiguda de persones a diferent nivell" },
@@ -57,6 +59,32 @@
       barDraftAll: "Redactar pendientes",
       barCopyAll: "Copiar todo",
       barWord: "Exportar Word",
+      barSend: "Enviar",
+      secMail: "Enviament del Word per correu",
+      lblEmailDestino: "Correu electrònic de destinació",
+      btnSendMail: "Enviar Word",
+      btnSending: "Enviant…",
+      mailHint: "Pots indicar fins a 3 correus separats per comes. L'últim correu usat es recorda automàticament.",
+      needEmail: "Indica com a mínim un correu electrònic vàlid de destinació",
+      badEmail: "Revisa el format dels correus (màxim 3, separats per comes)",
+      offlineMailMsg: "Sense cobertura: necessites connexió per enviar per correu. Pots descarregar el Word igualment.",
+      mailSentOk: (to) => "Word enviat correctament a " + to,
+      mailErr: "No s'ha pogut enviar el correu",
+      mailSubject: (emp, fec) => "Presa de dades PRL - " + emp + (fec ? " (" + fec + ")" : ""),
+      mailBody: (emp, cen, fec) => "Bon dia,\n\nAdjuntem el document Word de presa de dades per a l'avaluació de riscos corresponent a " + emp + (cen ? " (" + cen + ")" : "") + (fec ? ", visita del " + fec : "") + ".\n\nUna salutació,\nPREVIJOB Servei de Prevenció\nwww.previjob.com · 977 22 98 95",
+      barSend: "Enviar",
+      secMail: "Envío del Word por correo",
+      lblEmailDestino: "Correo electrónico de destino",
+      btnSendMail: "Enviar Word",
+      btnSending: "Enviando…",
+      mailHint: "Puedes indicar hasta 3 correos separados por comas. El último correo usado se recuerda automáticamente.",
+      needEmail: "Indica al menos un correo electrónico válido de destino",
+      badEmail: "Revisa el formato de los correos (máximo 3, separados por comas)",
+      offlineMailMsg: "Sin cobertura: necesitas conexión para enviar por correo. Puedes descargar el Word igualmente.",
+      mailSentOk: (to) => "Word enviado correctamente a " + to,
+      mailErr: "No se pudo enviar el correo",
+      mailSubject: (emp, fec) => "Toma de datos PRL - " + emp + (fec ? " (" + fec + ")" : ""),
+      mailBody: (emp, cen, fec) => "Buenos días,\n\nAdjuntamos el documento Word de toma de datos para evaluación de riesgos correspondiente a " + emp + (cen ? " (" + cen + ")" : "") + (fec ? ", visita del " + fec : "") + ".\n\nUn saludo,\nPREVIJOB Servicio de Prevención\nwww.previjob.com · 977 22 98 95",
       barNew: "Nueva visita",
       online: "En línea",
       offline: "Sin cobertura · Guardado local",
@@ -268,7 +296,11 @@
 
   function makeDefaultState() {
     let savedTec = "";
-    try { savedTec = localStorage.getItem(TEC_KEY) || ""; } catch (_) {}
+    let savedEmail = "";
+    try {
+      savedTec = localStorage.getItem(TEC_KEY) || "";
+      savedEmail = localStorage.getItem(EMAIL_KEY) || "";
+    } catch (_) {}
     return {
       lang: "es",
       visit: {
@@ -277,7 +309,8 @@
         fecha: todayIso(),
         tecnico: savedTec,
         contacto: "",
-        observaciones: ""
+        observaciones: "",
+        emailDestino: savedEmail
       },
       findings: [makeEmptyFinding()]
     };
@@ -339,6 +372,9 @@
     try {
       if (state.visit.tecnico) {
         try { localStorage.setItem(TEC_KEY, state.visit.tecnico); } catch (_) {}
+      }
+      if (state.visit.emailDestino) {
+        try { localStorage.setItem(EMAIL_KEY, state.visit.emailDestino); } catch (_) {}
       }
       const db = await openDb();
       await new Promise((resolve, reject) => {
@@ -799,6 +835,8 @@
 
   /* ---------- Word (.docx) Export ---------- */
   function syncDomToState() {
+    const mailEl = $("email_destino");
+    if (mailEl) state.visit.emailDestino = mailEl.value;
     ["empresa", "centro", "fecha", "tecnico", "contacto", "observaciones"].forEach((field) => {
       const el = $(field);
       if (el) state.visit[field] = el.value;
@@ -847,7 +885,7 @@
     }
   }
 
-  async function exportWord() {
+  async function buildWordDocument() {
     syncDomToState();
     saveNow();
 
@@ -856,19 +894,16 @@
       empInput.classList.add("invalid");
       empInput.focus();
       toast(t("needEmpresa"));
-      return;
+      return null;
     }
     empInput.classList.remove("invalid");
 
     if (!window.docx) {
       toast(t("wordErr"));
-      return;
+      return null;
     }
 
-    const btn = $("barWord");
-    btn.disabled = true;
-
-    try {
+    {
       const {
         Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
         WidthType, AlignmentType, BorderStyle, ShadingType, ImageRun,
@@ -1154,10 +1189,20 @@
         : "sin-fecha";
       const filename = datePrefix + "_toma-datos-" + slugify(state.visit.empresa) + ".docx";
 
-      const url = URL.createObjectURL(blob);
+      return { blob, filename };
+    }
+  }
+
+  async function exportWord() {
+    const btn = $("barWord");
+    btn.disabled = true;
+    try {
+      const built = await buildWordDocument();
+      if (!built) return;
+      const url = URL.createObjectURL(built.blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename;
+      a.download = built.filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1168,6 +1213,78 @@
       toast(t("wordErr") + (e && e.message ? ": " + e.message : ""), 4500);
     } finally {
       btn.disabled = false;
+    }
+  }
+
+  async function sendWordByEmail() {
+    syncDomToState();
+    const mailEl = $("email_destino");
+    const raw = String(state.visit.emailDestino || "").trim();
+    if (!raw) {
+      if (mailEl) {
+        mailEl.classList.add("invalid");
+        mailEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        mailEl.focus();
+      }
+      toast(t("needEmail"), 4000);
+      return;
+    }
+    const recipients = raw.split(/[,;]+/).map((x) => x.trim()).filter(Boolean);
+    if (!recipients.length || recipients.length > 3 || !recipients.every((x) => EMAIL_RE.test(x))) {
+      if (mailEl) {
+        mailEl.classList.add("invalid");
+        mailEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        mailEl.focus();
+      }
+      toast(t("badEmail"), 4200);
+      return;
+    }
+    if (mailEl) mailEl.classList.remove("invalid");
+
+    if (!navigator.onLine) {
+      toast(t("offlineMailMsg"), 4500);
+      return;
+    }
+
+    const btn1 = $("btnSendMail");
+    const btn2 = $("barSend");
+    if (btn1) btn1.disabled = true;
+    if (btn2) btn2.disabled = true;
+    const orig1 = btn1 ? btn1.innerHTML : "";
+    const orig2 = btn2 ? btn2.innerHTML : "";
+    if (btn1) btn1.textContent = "⏳ " + t("btnSending");
+    if (btn2) btn2.textContent = "⏳ " + t("btnSending");
+
+    try {
+      const built = await buildWordDocument();
+      if (!built) return;
+      const docxBase64 = await blobToBase64(built.blob);
+      const fec = fmtDate(state.visit.fecha);
+      const subject = t("mailSubject", state.visit.empresa.trim(), fec);
+      const text = t("mailBody", state.visit.empresa.trim(), (state.visit.centro || "").trim(), fec);
+
+      const r = await fetch(API_BASE + "/api/enviar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: recipients,
+          docxBase64,
+          filename: built.filename,
+          subject,
+          text
+        })
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        throw new Error(data.error || ("HTTP " + r.status));
+      }
+      toast(t("mailSentOk", recipients.join(", ")), 4500);
+    } catch (e) {
+      console.error("Send email error:", e);
+      toast(t("mailErr") + (e && e.message ? ": " + e.message : ""), 5500);
+    } finally {
+      if (btn1) { btn1.disabled = false; btn1.innerHTML = orig1; }
+      if (btn2) { btn2.disabled = false; btn2.innerHTML = orig2; }
     }
   }
 
@@ -1190,6 +1307,10 @@
     $("tecnico").value = state.visit.tecnico || "";
     $("contacto").value = state.visit.contacto || "";
     $("observaciones").value = state.visit.observaciones || "";
+    let defEmail = state.visit.emailDestino || "";
+    if (!defEmail) { try { defEmail = localStorage.getItem(EMAIL_KEY) || ""; } catch (_) {} }
+    state.visit.emailDestino = defEmail;
+    if ($("email_destino")) $("email_destino").value = defEmail;
   }
 
   function renderFindings() {
@@ -1327,6 +1448,15 @@
     $("barDraftAll").onclick = draftAllPending;
     $("barCopyAll").onclick = () => copyText(formatAllForCopy());
     $("barWord").onclick = exportWord;
+    if ($("barSend")) $("barSend").onclick = sendWordByEmail;
+    if ($("btnSendMail")) $("btnSendMail").onclick = sendWordByEmail;
+    if ($("email_destino")) {
+      $("email_destino").addEventListener("input", (e) => {
+        state.visit.emailDestino = e.target.value;
+        e.target.classList.remove("invalid");
+        scheduleSave();
+      });
+    }
     $("barNew").onclick = async () => {
       if (!confirm(t("confirmNew"))) return;
       for (const id of audioUrlMap.keys()) clearAudioUrl(id);

@@ -1,9 +1,9 @@
-const CACHE_NAME = "previjob-toma-datos-v4";
+const CACHE_NAME = "previjob-toma-datos-v5";
 const ASSETS = [
   "/",
   "/index.html",
-  "/app.js?v=4",
-  "/docx.umd.js?v=4",
+  "/app.js?v=5",
+  "/docx.umd.js?v=5",
   "/manifest.json",
   "/manifest.webmanifest",
   "/logo-previjob.png",

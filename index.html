@@ -51,7 +51,7 @@ section>h2 small{display:block;text-transform:none;font-weight:400;opacity:.82;l
 @media(max-width:620px){.grid{grid-template-columns:1fr}}
 label.f{display:block;font-size:.8rem;font-weight:600;color:var(--g700)}
 label.f span.req{color:var(--red)}
-input[type=text],input[type=date],select,textarea{width:100%;margin-top:.22rem;padding:.58rem .7rem;min-height:44px;font:inherit;font-size:.95rem;border:1px solid var(--g300);border-radius:8px;background:#fff;color:var(--g900)}
+input[type=text],input[type=email],input[type=date],select,textarea{width:100%;margin-top:.22rem;padding:.58rem .7rem;min-height:44px;font:inherit;font-size:.95rem;border:1px solid var(--g300);border-radius:8px;background:#fff;color:var(--g900)}
 textarea{resize:vertical;min-height:84px;line-height:1.45}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--cyan);border-color:var(--cyan)}
 .invalid{border-color:var(--red)!important;background:#fff5f5}
@@ -125,6 +125,9 @@ button.rec.on{background:var(--red);color:#fff;border-color:var(--red);animation
 .add-wrap{display:flex;justify-content:center;margin:.5rem 0 1rem}
 .add-wrap button{width:100%;max-width:360px;background:#fff;border:2px dashed var(--cyan);color:#144d63;min-height:48px;font-size:.95rem}
 .add-wrap button:hover{background:#eef7fb}
+.mail-row{display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap}
+.mail-row label{flex:1 1 260px}
+.mail-hint{margin:.35rem 0 0;font-size:.78rem;color:var(--g500)}
 
 .notice-box{background:#fff7ed;border:1px solid #fdba74;border-radius:9px;padding:.65rem .85rem;font-size:.83rem;color:#7c2d12;margin-bottom:.85rem;display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem}
 .notice-box[hidden]{display:none}
@@ -215,6 +218,19 @@ button.rec.on{background:var(--red);color:#fff;border-color:var(--red);animation
   <div class="add-wrap">
     <button type="button" id="btnAddFinding">+ <span data-i18n="btnAdd">Añadir hallazgo</span></button>
   </div>
+
+  <section id="mailSection">
+    <h2><span data-i18n="secMail">Envío del Word por correo</span></h2>
+    <div class="body">
+      <div class="mail-row">
+        <label class="f"><span data-i18n="lblEmailDestino">Correo electrónico de destino</span>
+          <input type="text" inputmode="email" id="email_destino" placeholder="tecnico@previjob.com" autocomplete="email" />
+        </label>
+        <button type="button" class="primary" id="btnSendMail">📧 <span data-i18n="btnSendMail">Enviar Word</span></button>
+      </div>
+      <p class="mail-hint" data-i18n="mailHint">Puedes indicar hasta 3 correos separados por comas. El último correo usado se recuerda automáticamente.</p>
+    </div>
+  </section>
 </main>
 
 <div class="bar">
@@ -226,6 +242,7 @@ button.rec.on{background:var(--red);color:#fff;border-color:var(--red);animation
     </div>
     <div class="grp">
       <button type="button" class="primary" id="barWord">📄 <span data-i18n="barWord">Exportar Word</span></button>
+      <button type="button" class="primary" id="barSend">📧 <span data-i18n="barSend">Enviar</span></button>
       <button type="button" class="danger" id="barNew" data-i18n="barNew">Nueva visita</button>
     </div>
   </div>
@@ -238,7 +255,7 @@ button.rec.on{background:var(--red);color:#fff;border-color:var(--red);animation
   <img id="lightboxImg" alt="Foto ampliada" />
 </div>
 
-<script src="/docx.umd.js?v=4"></script>
-<script src="/app.js?v=4"></script>
+<script src="/docx.umd.js?v=5"></script>
+<script src="/app.js?v=5"></script>
 </body>
 </html>
