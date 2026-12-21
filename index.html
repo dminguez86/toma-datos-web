@@ -71,10 +71,12 @@ button:disabled{opacity:.55;cursor:default}
 .finding-card{background:#fff;border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.08),0 6px 18px rgba(36,125,157,.1);margin-bottom:1rem;overflow:hidden;border:1px solid var(--g200)}
 .finding-hd{background:var(--dark);color:#fff;padding:.55rem .9rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-left:5px solid var(--green)}
 .finding-card.is-correctora .finding-hd{border-left-color:#ef4444}
+.finding-card.is-quimico .finding-hd{border-left-color:#8b5cf6}
 .finding-title{display:flex;align-items:center;gap:.5rem;font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;flex-wrap:wrap}
 .badge{font-size:.72rem;padding:.15rem .5rem;border-radius:999px;font-weight:700;text-transform:uppercase}
 .badge.prev{background:var(--green);color:#0d0d0d}
 .badge.corr{background:#ef4444;color:#fff}
+.badge.quim{background:#8b5cf6;color:#fff}
 .badge.prio{background:#fde68a;color:#78350f}
 .finding-hd button{min-height:32px;padding:.2rem .55rem;font-size:.78rem;background:#262930;color:#f3f4f6;border-color:#3f444e}
 .finding-hd button:hover{background:#3a3f4a}
@@ -86,6 +88,8 @@ button:disabled{opacity:.55;cursor:default}
 .seg button{min-height:44px;border:1.5px solid var(--g300);background:#fafcfd;color:var(--g700);font-size:.9rem}
 .seg button.active-prev{background:var(--green-bg);border-color:var(--green);color:#1f4b09;box-shadow:inset 0 0 0 1px var(--green)}
 .seg button.active-corr{background:var(--red-bg);border-color:#dc2626;color:#991b1b;box-shadow:inset 0 0 0 1px #dc2626}
+.seg button.active-quim{background:#f3e8ff;border-color:#7c3aed;color:#4c1d95;box-shadow:inset 0 0 0 1px #7c3aed}
+@media(max-width:520px){.seg.three-tipo{grid-template-columns:1fr}}
 .seg button.active-prio{background:var(--amber-bg);border-color:#d97706;color:#78350f;box-shadow:inset 0 0 0 1px #d97706}
 
 /* Photo capture */
@@ -114,6 +118,7 @@ button.rec.on{background:var(--red);color:#fff;border-color:var(--red);animation
 .ai-meta{display:grid;gap:.5rem;grid-template-columns:1fr 1fr}
 @media(max-width:620px){.ai-meta{grid-template-columns:1fr}}
 .ai-box textarea{background:#fff;min-height:96px}
+.ai-box textarea.tall{min-height:230px}
 .hint-apply{font-size:.76rem;color:#144d63;background:none;border:0;min-height:auto;padding:.1rem .25rem;text-decoration:underline;font-weight:600}
 .hint-apply:hover{background:none;color:var(--dark)}
 
@@ -233,7 +238,7 @@ button.rec.on{background:var(--red);color:#fff;border-color:var(--red);animation
   <img id="lightboxImg" alt="Foto ampliada" />
 </div>
 
-<script src="/docx.umd.js?v=3"></script>
-<script src="/app.js?v=3"></script>
+<script src="/docx.umd.js?v=4"></script>
+<script src="/app.js?v=4"></script>
 </body>
 </html>

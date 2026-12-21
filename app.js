@@ -74,11 +74,13 @@
       tipoLabel: "Tipo de medida",
       preventiva: "Medida preventiva",
       correctora: "Medida correctora",
+      quimico: "Producto químico",
       prioridadLabel: "Prioridad (opcional)",
       prioAlta: "Alta",
       prioMedia: "Media",
       prioBaja: "Baja",
       fotoLabel: "Foto(s) del riesgo",
+      fotoLabelQuimico: "Foto(s) del envase / etiqueta (frontal y pictogramas)",
       btnCamera: "Hacer foto",
       btnGallery: "Galería",
       voiceLabel: "Nota de voz y descripción",
@@ -87,6 +89,7 @@
       btnRecord: "Grabar nota de voz",
       btnRecording: "Detener grabación",
       notesPlaceholder: "Describe lo observado o dicta con el micrófono…",
+      notesPlaceholderQuimico: "Opcional: indica cómo y dónde se usa el producto (ej. limpieza de hornos en cocina). Haz foto al frontal y a los pictogramas de la etiqueta.",
       zonaLabel: "Zona / Puesto de trabajo (opcional)",
       zonaPlaceholder: "Ej.: Almacén, Taller, Oficinas, Carga y descarga…",
       riesgoLabel: "Tipo de riesgo INSST / Prevengos (opcional)",
@@ -95,6 +98,7 @@
       btnDrafting: "Redactando…",
       aiResultTitle: "Medida redactada (lista para copiar)",
       medidaPlaceholder: "Pulsa «Redactar con IA» o escribe/edita aquí la medida preventiva o correctora…",
+      medidaPlaceholderQuimico: "Pulsa «Redactar con IA» para analizar la etiqueta/pictogramas CLP y generar riesgos, EPI, uso seguro, vertidos y primeros auxilios…",
       riesgoSugLabel: "Riesgo sugerido por IA",
       normativaLabel: "Normativa aplicable",
       applyRisk: "Aplicar al desplegable",
@@ -114,7 +118,7 @@
       noMic: "No se pudo acceder al micrófono.",
       generalZone: "General / Sin zona especificada",
       docTitle: "TOMA DE DATOS · EVALUACIÓN DE RIESGOS",
-      docSummary: (t, c, p) => "Total hallazgos: " + t + "  ·  Medidas correctoras: " + c + "  ·  Medidas preventivas: " + p,
+      docSummary: (t, c, p, q) => "Total hallazgos: " + t + "  ·  Medidas correctoras: " + c + "  ·  Medidas preventivas: " + p + (q ? "  ·  Productos químicos: " + q : ""),
       docTechNotes: "Notas de campo del técnico:",
       docDrafted: "Medida propuesta:",
       docNorm: "Normativa de referencia:",
@@ -153,11 +157,13 @@
       tipoLabel: "Tipus de mesura",
       preventiva: "Mesura preventiva",
       correctora: "Mesura correctora",
+      quimico: "Producte químic",
       prioridadLabel: "Prioritat (opcional)",
       prioAlta: "Alta",
       prioMedia: "Mitjana",
       prioBaja: "Baixa",
       fotoLabel: "Foto(s) del risc",
+      fotoLabelQuimico: "Foto(s) de l'envàs / etiqueta (frontal i pictogrames)",
       btnCamera: "Fer foto",
       btnGallery: "Galeria",
       voiceLabel: "Nota de veu i descripció",
@@ -166,6 +172,7 @@
       btnRecord: "Gravar nota de veu",
       btnRecording: "Aturar gravació",
       notesPlaceholder: "Descriu el que has observat o dicta amb el micròfon…",
+      notesPlaceholderQuimico: "Opcional: indica com i on s'utilitza el producte (p. ex. neteja de forns a cuina). Fes foto al frontal i als pictogrames de l'etiqueta.",
       zonaLabel: "Zona / Lloc de treball (opcional)",
       zonaPlaceholder: "Ex.: Magatzem, Taller, Oficines, Càrrega i descàrrega…",
       riesgoLabel: "Tipus de risc INSST / Prevengos (opcional)",
@@ -174,6 +181,7 @@
       btnDrafting: "Redactant…",
       aiResultTitle: "Mesura redactada (llesta per copiar)",
       medidaPlaceholder: "Prem «Redactar amb IA» o escriu/edita aquí la mesura preventiva o correctora…",
+      medidaPlaceholderQuimico: "Prem «Redactar amb IA» per analitzar l'etiqueta/pictogrames CLP i generar riscos, EPI, ús segur, vessaments i primers auxilis…",
       riesgoSugLabel: "Risc suggerit per la IA",
       normativaLabel: "Normativa aplicable",
       applyRisk: "Aplicar al desplegable",
@@ -193,7 +201,7 @@
       noMic: "No s'ha pogut accedir al micròfon.",
       generalZone: "General / Sense zona especificada",
       docTitle: "PRESA DE DADES · AVALUACIÓ DE RISCOS",
-      docSummary: (t, c, p) => "Total troballes: " + t + "  ·  Mesures correctores: " + c + "  ·  Mesures preventives: " + p,
+      docSummary: (t, c, p, q) => "Total troballes: " + t + "  ·  Mesures correctores: " + c + "  ·  Mesures preventives: " + p + (q ? "  ·  Productes químics: " + q : ""),
       docTechNotes: "Notes de camp del tècnic:",
       docDrafted: "Mesura proposada:",
       docNorm: "Normativa de referència:",
@@ -776,7 +784,7 @@
       for (const item of items) {
         const f = item.finding;
         const num = item.num;
-        const typeStr = f.tipo === "correctora" ? t("correctora") : t("preventiva");
+        const typeStr = f.tipo === "correctora" ? t("correctora") : f.tipo === "quimico" ? t("quimico") : t("preventiva");
         const prioStr = f.tipo === "correctora" && f.prioridad ? " · " + t("docPrio") + " " + prioLabel(f.prioridad) : "";
         const riskStr = f.riesgo ? " · " + riskLabel(f.riesgo) : (f.riesgoSugerido ? " · " + f.riesgoSugerido : "");
         lines.push(num + ". [" + typeStr + prioStr + "]" + riskStr);
@@ -870,7 +878,8 @@
       const logoBytes = await loadLogoBytes();
       const total = state.findings.length;
       const corrCount = state.findings.filter((f) => f.tipo === "correctora").length;
-      const prevCount = total - corrCount;
+      const quimCount = state.findings.filter((f) => f.tipo === "quimico").length;
+      const prevCount = total - corrCount - quimCount;
 
       // A4 width = 11906 twips; margins = 900 left + 900 right => content width = 10106 twips
       const COL_KEY = 3000;
@@ -939,7 +948,7 @@
         metaTable,
         new Paragraph({
           spacing: { before: 160, after: 180 },
-          children: [new TextRun({ text: t("docSummary", total, corrCount, prevCount), bold: true, size: 20, color: "3D4450", font: "Calibri" })]
+          children: [new TextRun({ text: t("docSummary", total, corrCount, prevCount, quimCount), bold: true, size: 20, color: "3D4450", font: "Calibri" })]
         })
       ];
 
@@ -958,12 +967,14 @@
           const f = item.finding;
           const num = item.num;
           const isCorr = f.tipo === "correctora";
-          const typeLabel = isCorr ? t("correctora").toUpperCase() : t("preventiva").toUpperCase();
-          const accentHex = isCorr ? "DC2626" : "7AC143";
-          const headerBg = isCorr ? "FEF2F2" : "EEF8E6";
+          const isQuim = f.tipo === "quimico";
+          const typeLabel = isCorr ? t("correctora").toUpperCase() : isQuim ? t("quimico").toUpperCase() : t("preventiva").toUpperCase();
+          const accentHex = isCorr ? "DC2626" : isQuim ? "7C3AED" : "7AC143";
+          const headerBg = isCorr ? "FEF2F2" : isQuim ? "F3E8FF" : "EEF8E6";
+          const headerFg = isCorr ? "991B1B" : isQuim ? "4C1D95" : "1F4B09";
 
           const headerRuns = [
-            new TextRun({ text: "  #" + num + " · " + typeLabel, bold: true, size: 22, color: isCorr ? "991B1B" : "1F4B09", font: "Calibri" })
+            new TextRun({ text: "  #" + num + " · " + typeLabel, bold: true, size: 22, color: headerFg, font: "Calibri" })
           ];
           if (isCorr && f.prioridad) {
             headerRuns.push(new TextRun({ text: "   |   " + t("docPrio") + " " + prioLabel(f.prioridad).toUpperCase(), bold: true, size: 20, color: "92400E", font: "Calibri" }));
@@ -1004,16 +1015,33 @@
             docChildren.push(
               new Paragraph({
                 indent: { left: 140 },
-                spacing: { before: 40, after: 40 },
+                spacing: { before: 40, after: 50 },
                 keepNext: true,
-                children: [new TextRun({ text: t("docDrafted"), bold: true, size: 20, color: "144D63", font: "Calibri" })]
-              }),
-              new Paragraph({
-                indent: { left: 140 },
-                spacing: { before: 0, after: 100 },
-                children: [new TextRun({ text: mainMeasure, size: 22, color: "1A1D23", font: "Calibri" })]
+                children: [new TextRun({ text: t("docDrafted"), bold: true, size: 20, color: isQuim ? "4C1D95" : "144D63", font: "Calibri" })]
               })
             );
+            const mLines = mainMeasure.split(/\r?\n/);
+            for (let li = 0; li < mLines.length; li++) {
+              const line = mLines[li].trim();
+              if (!line) continue;
+              const isHeading = isQuim && /^[A-ZÁÉÍÓÚÀÈÌÒÙÏÜÑÇ0-9 ,()/·-]+:$/.test(line);
+              docChildren.push(
+                new Paragraph({
+                  indent: { left: 140 },
+                  spacing: { before: isHeading ? 100 : 0, after: isHeading ? 30 : 70 },
+                  keepNext: isHeading,
+                  children: [
+                    new TextRun({
+                      text: line,
+                      bold: isHeading,
+                      size: isHeading ? 20 : 21,
+                      color: isHeading ? "4C1D95" : "1A1D23",
+                      font: "Calibri"
+                    })
+                  ]
+                })
+              );
+            }
           }
 
           if (String(f.normativa || "").trim()) {
@@ -1178,6 +1206,8 @@
     container.innerHTML = state.findings
       .map((f, idx) => {
         const isCorr = f.tipo === "correctora";
+        const isQuim = f.tipo === "quimico";
+        const isPrev = !isCorr && !isQuim;
         const isDictating = activeSpeechId === f.id;
         const isRecording = activeRecorderId === f.id;
         const isDrafting = draftingIds.has(f.id);
@@ -1210,37 +1240,42 @@
             '<label class="f">' + esc(t("normativaLabel")) + '<input type="text" data-normativa="' + f.id + '" value="' + esc(f.normativa) + '" /></label></div>'
           : "";
 
-        return '<article class="finding-card ' + (isCorr ? "is-correctora" : "") + '" data-card="' + f.id + '">' +
+        const cardCls = isCorr ? "is-correctora" : isQuim ? "is-quimico" : "";
+        const badgeCls = isCorr ? "corr" : isQuim ? "quim" : "prev";
+        const badgeTxt = isCorr ? t("correctora") : isQuim ? t("quimico") : t("preventiva");
+        const isTall = isQuim || String(f.medida || "").split("\n").length > 4;
+        return '<article class="finding-card ' + cardCls + '" data-card="' + f.id + '">' +
           '<div class="finding-hd"><div class="finding-title"><span>' + esc(t("findingLabel")) + " #" + (idx + 1) + "</span>" +
-          '<span class="badge ' + (isCorr ? "corr" : "prev") + '">' + esc(isCorr ? t("correctora") : t("preventiva")) + "</span>" +
+          '<span class="badge ' + badgeCls + '">' + esc(badgeTxt) + "</span>" +
           (isCorr && f.prioridad ? '<span class="badge prio">' + esc(prioLabel(f.prioridad)) + "</span>" : "") +
           "</div>" +
           (state.findings.length > 1 ? '<button type="button" data-del-finding="' + f.id + '">✕ ' + esc(t("deleteFinding")) + "</button>" : "") +
           "</div>" +
           '<div class="finding-body">' +
-          '<div><label class="f">' + esc(t("fotoLabel")) + '</label><div class="photo-actions" style="margin-top:.25rem">' +
+          '<div><label class="f">' + esc(isQuim ? t("fotoLabelQuimico") : t("fotoLabel")) + '</label><div class="photo-actions" style="margin-top:.25rem">' +
           '<button type="button" data-cam="' + f.id + '">📷 ' + esc(t("btnCamera")) + "</button>" +
           '<button type="button" data-gal="' + f.id + '">🖼️ ' + esc(t("btnGallery")) + "</button>" +
           '<input type="file" accept="image/*" capture="environment" data-cam-input="' + f.id + '" hidden />' +
           '<input type="file" accept="image/*" multiple data-gal-input="' + f.id + '" hidden />' +
           "</div>" + photosHtml + "</div>" +
-          '<div><label class="f">' + esc(t("tipoLabel")) + '</label><div class="seg" style="margin-top:.25rem">' +
-          '<button type="button" class="' + (!isCorr ? "active-prev" : "") + '" data-tipo="' + f.id + '|preventiva">✓ ' + esc(t("preventiva")) + "</button>" +
+          '<div><label class="f">' + esc(t("tipoLabel")) + '</label><div class="seg three three-tipo" style="margin-top:.25rem">' +
+          '<button type="button" class="' + (isPrev ? "active-prev" : "") + '" data-tipo="' + f.id + '|preventiva">✓ ' + esc(t("preventiva")) + "</button>" +
           '<button type="button" class="' + (isCorr ? "active-corr" : "") + '" data-tipo="' + f.id + '|correctora">⚠ ' + esc(t("correctora")) + "</button>" +
+          '<button type="button" class="' + (isQuim ? "active-quim" : "") + '" data-tipo="' + f.id + '|quimico">🧪 ' + esc(t("quimico")) + "</button>" +
           "</div></div>" +
           prioHtml +
           '<div><label class="f">' + esc(t("voiceLabel")) + '</label><div class="voice-row" style="margin-top:.25rem">' +
           '<button type="button" class="mic ' + (isDictating ? "on" : "") + '" data-dictate="' + f.id + '">🎤 ' + esc(isDictating ? t("btnDictating") : t("btnDictate")) + "</button>" +
           '<button type="button" class="rec ' + (isRecording ? "on" : "") + '" data-record="' + f.id + '">' + (isRecording ? "⏹ " : "🔴 ") + esc(isRecording ? t("btnRecording") : t("btnRecord")) + "</button>" +
           "</div>" + audioHtml +
-          '<textarea data-texto="' + f.id + '" placeholder="' + esc(t("notesPlaceholder")) + '">' + esc(f.texto) + "</textarea></div>" +
+          '<textarea data-texto="' + f.id + '" placeholder="' + esc(isQuim ? t("notesPlaceholderQuimico") : t("notesPlaceholder")) + '">' + esc(f.texto) + "</textarea></div>" +
           '<div class="grid"><label class="f">' + esc(t("zonaLabel")) + '<input type="text" list="zonas-list" data-zona="' + f.id + '" value="' + esc(f.zona) + '" placeholder="' + esc(t("zonaPlaceholder")) + '" /></label>' +
           '<label class="f">' + esc(t("riesgoLabel")) + '<select data-riesgo="' + f.id + '">' + riskOptionsHtml(f.riesgo) + "</select></label></div>" +
           '<div class="ai-box"><div class="ai-box-hd"><strong>' + esc(t("aiResultTitle")) + '</strong><div style="display:flex;gap:.4rem;flex-wrap:wrap">' +
           '<button type="button" class="sm ai-btn" data-draft="' + f.id + '"' + (isDrafting ? " disabled" : "") + ">✨ " + esc(isDrafting ? t("btnDrafting") : t("btnDraftOne")) + "</button>" +
           '<button type="button" class="sm copy-btn" data-copy="' + f.id + '">📋 ' + esc(t("btnCopyOne")) + "</button>" +
           "</div></div>" +
-          '<textarea data-medida="' + f.id + '" placeholder="' + esc(t("medidaPlaceholder")) + '">' + esc(f.medida) + "</textarea>" +
+          '<textarea class="' + (isTall ? "tall" : "") + '" data-medida="' + f.id + '" placeholder="' + esc(isQuim ? t("medidaPlaceholderQuimico") : t("medidaPlaceholder")) + '">' + esc(f.medida) + "</textarea>" +
           metaHtml + "</div></div></article>";
       })
       .join("");
@@ -1361,7 +1396,7 @@
         const f = state.findings.find((x) => x.id === parts[0]);
         if (f) {
           f.tipo = parts[1];
-          if (parts[1] === "preventiva") f.prioridad = "";
+          if (parts[1] !== "correctora") f.prioridad = "";
           renderFindings();
           scheduleSave();
         }
