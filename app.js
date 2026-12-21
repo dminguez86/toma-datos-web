@@ -3,6 +3,8 @@
   "use strict";
 
   const API_BASE = window.TOMA_DATOS_API || "https://toma-datos-api.onrender.com";
+  const SEND_URL = "https://script.google.com/macros/s/AKfycbzo1NYxY9tIFiIuJRXkys_YnQFyjhQeXGoFljnuhf_hwM_qAyM8GTwnFRWCPEX7SJk4JA/exec";
+  const SEND_KEY = "previjob-toma-datos-2026";
   const DB_NAME = "previjob-toma-datos-db";
   const DB_STORE = "state";
   const DB_KEY = "current";
@@ -70,6 +72,8 @@
       offlineMailMsg: "Sense cobertura: necessites connexió per enviar per correu. Pots descarregar el Word igualment.",
       mailSentOk: (to) => "Word enviat correctament a " + to,
       mailErr: "No s'ha pogut enviar el correu",
+      mailConnErr: "No s'ha pogut connectar amb el servidor de correu. Comprova la connexió i torna-ho a provar.",
+      mailProbable: "L'enviament probablement s'ha realitzat, tot i que no s'ha pogut confirmar. Revisa la safata d'entrada.",
       mailSubject: (emp, fec) => "Presa de dades PRL - " + emp + (fec ? " (" + fec + ")" : ""),
       mailBody: (emp, cen, fec) => "Bon dia,\n\nAdjuntem el document Word de presa de dades per a l'avaluació de riscos corresponent a " + emp + (cen ? " (" + cen + ")" : "") + (fec ? ", visita del " + fec : "") + ".\n\nUna salutació,\nPREVIJOB Servei de Prevenció\nwww.previjob.com · 977 22 98 95",
       barSend: "Enviar",
@@ -83,6 +87,8 @@
       offlineMailMsg: "Sin cobertura: necesitas conexión para enviar por correo. Puedes descargar el Word igualmente.",
       mailSentOk: (to) => "Word enviado correctamente a " + to,
       mailErr: "No se pudo enviar el correo",
+      mailConnErr: "No se pudo conectar con el servidor de correo. Comprueba la conexión e inténtalo de nuevo.",
+      mailProbable: "El envío se ha realizado probablemente, aunque no se ha podido confirmar. Revisa la bandeja de entrada.",
       mailSubject: (emp, fec) => "Toma de datos PRL - " + emp + (fec ? " (" + fec + ")" : ""),
       mailBody: (emp, cen, fec) => "Buenos días,\n\nAdjuntamos el documento Word de toma de datos para evaluación de riesgos correspondiente a " + emp + (cen ? " (" + cen + ")" : "") + (fec ? ", visita del " + fec : "") + ".\n\nUn saludo,\nPREVIJOB Servicio de Prevención\nwww.previjob.com · 977 22 98 95",
       barNew: "Nueva visita",
@@ -1263,22 +1269,34 @@
       const subject = t("mailSubject", state.visit.empresa.trim(), fec);
       const text = t("mailBody", state.visit.empresa.trim(), (state.visit.centro || "").trim(), fec);
 
-      const r = await fetch(API_BASE + "/api/enviar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          to: recipients,
-          docxBase64,
-          filename: built.filename,
-          subject,
-          text
-        })
-      });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        throw new Error(data.error || ("HTTP " + r.status));
+      let r;
+      try {
+        r = await fetch(SEND_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            clave: SEND_KEY,
+            to: recipients,
+            docxBase64,
+            filename: built.filename,
+            subject,
+            text
+          })
+        });
+      } catch (_) {
+        throw new Error(t("mailConnErr"));
       }
-      toast(t("mailSentOk", recipients.join(", ")), 4500);
+      let data = null;
+      try {
+        data = JSON.parse(await r.text());
+      } catch (_) {}
+      if (data && data.ok) {
+        toast(t("mailSentOk", recipients.join(", ")), 5500);
+      } else if (data && data.error) {
+        throw new Error(data.error);
+      } else {
+        toast(t("mailProbable"), 6500);
+      }
     } catch (e) {
       console.error("Send email error:", e);
       toast(t("mailErr") + (e && e.message ? ": " + e.message : ""), 5500);
